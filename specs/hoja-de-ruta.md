@@ -1,7 +1,6 @@
 # Hoja de ruta de specs
 
-**Estado**: propuesta, pendiente de aprobación. Los números son orientativos; cada spec se escribe
-cuando la anterior haya aclarado lo que necesita.
+**Estado**: 008 a 013 implementadas en local. La 014 espera el despliegue del responsable.
 
 | Orden | Spec | Resultado para el usuario | Depende de |
 |---|---|---|---|

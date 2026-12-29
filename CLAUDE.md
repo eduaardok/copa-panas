@@ -10,9 +10,9 @@ y personalizable. Conviven dos versiones:
   `app.js`, `motor.js`, `competiciones.js` y `sw.js` en la raíz. Solo
   recibe correcciones de fallos que dañan torneos o pierden datos, sin
   funciones nuevas.
-- **Versión pública**: todavía no existe en el repo. Será local primero,
-  con varios torneos por dispositivo y enlaces para compartir. Aquí va
-  toda función nueva.
+- **Versión pública**: en `publica/` (specs 009 a 014). Local primero, con
+  varios torneos por dispositivo y enlaces para compartir. Aquí va toda
+  función nueva. Comandos y despliegue en `publica/README.md`.
 
 Antes de tocar código, identifica a cuál de las dos pertenece la tarea.
 El alcance exacto está en "Transición de v1 a la versión pública" de la

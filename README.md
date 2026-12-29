@@ -70,6 +70,11 @@ organizador, en cancha, sin conexión a un servidor propio:
 
 ---
 
+## Versión pública
+
+La versión nueva, con varios torneos, plantillas, liga y enlaces para compartir, está en
+[`publica/`](publica/README.md). Todavía no está publicada.
+
 ## Stack
 
 | Tecnología | Uso |

@@ -1,0 +1,18 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "copa-panas",
+  "main": "worker/index.ts",
+  "compatibility_date": "2026-12-01",
+  "assets": { "directory": "dist", "binding": "ASSETS", "run_worker_first": ["/api/*"] },
+  "d1_databases": [
+    // database_id se reemplaza con el que entrega `wrangler d1 create copa-panas`
+    { "binding": "DB", "database_name": "copa-panas", "database_id": "00000000-0000-0000-0000-000000000000", "migrations_dir": "worker/migraciones" }
+  ],
+  "ratelimits": [
+    { "name": "LIMITE_CREAR", "namespace_id": "1001", "simple": { "limit": 5, "period": 60 } },
+    { "name": "LIMITE_ESCRIBIR", "namespace_id": "1002", "simple": { "limit": 120, "period": 60 } },
+    { "name": "LIMITE_LEER", "namespace_id": "1003", "simple": { "limit": 300, "period": 60 } }
+  ],
+  "triggers": { "crons": ["17 5 * * *"] },
+  "observability": { "enabled": true }
+}
