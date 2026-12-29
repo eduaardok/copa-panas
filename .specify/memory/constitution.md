@@ -1,176 +1,230 @@
 <!--
 Sync Impact Report
-- Version change: (template, unratified) → 1.0.0
-- Modified principles: n/a (initial ratification)
+- Version change: 1.0.0 → 2.0.0
+- Bump rationale: MAJOR. Se redefinen de forma incompatible los Principios I y V y la decisión D1
+  (se admite backend mínimo, framework con build y varios torneos).
+- Reason for amendment: la app pasa de uso entre amigos a producto público, gratuito y
+  personalizable. Los límites originales (sin backend, sin build, un solo torneo) impiden
+  compartir torneos, probar el motor automáticamente y servir a organizadores distintos.
+- Modified principles:
+  - I. Sin backend, sin build tools mientras sea viable → I. Local primero, nube opcional
+  - II. Motor de torneo desacoplado de tema y competición → II. Motor de torneo puro y desacoplado
+  - IV. Formato de competición como configuración, no como hardcode → IV. Todo lo personalizable
+    es configuración
+  - V. Un torneo activo, global, sin excepciones → V. Integridad del torneo ante todo
+  - III y VI: mismo título; reglas precisadas
 - Added sections:
-  - Core Principles: I. Sin backend, sin build tools mientras sea viable
-  - Core Principles: II. Motor de torneo desacoplado de tema y competición
-  - Core Principles: III. Spec-driven, no vibe coding
-  - Core Principles: IV. Formato de competición como configuración, no como hardcode
-  - Core Principles: V. Un torneo activo, global, sin excepciones
-  - Core Principles: VI. Compatibilidad con Impeccable y las skills de Emil Kowalski
-  - Restricciones de arquitectura (decisiones cerradas): D1-D4
-  - Mapa de partida — motor vs. tema/competición
-  - Fuera de alcance de esta constitución
-  - Governance (amendment procedure, versioning policy)
-- Removed sections: n/a (initial ratification from template scaffold)
+  - Core Principles: VII. Datos externos no confiables y privacidad mínima
+  - Restricciones de arquitectura: D5 a D10
+  - Transición de v1 a la versión pública
+- Modified decisions: D1 (redefinida), D2, D3 y D4 (ampliadas)
+- Removed sections: "Mapa de partida — motor vs. tema/competición" (describía un desacople que ya
+  se completó en las specs 001 a 007)
 - Templates requiring follow-up: none — dependent templates/commands read this file at runtime
   and are not modified by this command.
-- Deferred items: none (RATIFICATION_DATE and LAST_AMENDED_DATE both set to the date this
-  constitution was authored, since there is no prior ratified version to preserve)
+- Follow-up TODOs: none (CLAUDE.md alineado con esta versión el 2026-12-29)
 -->
 
 # Copa Panas Constitution
 
-Copa Panas es la evolución de "Torneo Amigos FC 26" (repo `eduaardok/mundialito-web`) hacia una
-app multi-competición. Hoy gestiona un único torneo con temática fija de Mundial 2026; la v2 debe
-soportar varias competiciones (arrancando con Mundial y Champions League) elegibles desde una
-pantalla inicial, desacoplando el motor de torneo de la capa de tema/formato de cada competición.
-Sin backend, sin build tools: HTML/CSS/JS puro + Tailwind CDN + localStorage. No hay presión de
-fecha — se prioriza un refactor correcto antes que velocidad de lanzamiento.
+Copa Panas es una app web pública y gratuita para organizar torneos entre amigos, de principio a
+fin. Cualquier persona puede crear un torneo sin registrarse, personalizarlo, jugarlo sin conexión
+y compartirlo mediante un enlace. Nació como "Torneo Amigos FC 26" y evolucionó a una app
+multi-competición de archivos estáticos. Esta versión de la constitución gobierna su paso a
+producto público. No hay presión de fecha: se prioriza la corrección sobre la velocidad.
 
 ## Core Principles
 
-### I. Sin backend, sin build tools mientras sea viable
-La app debe seguir siendo servible como archivos estáticos (GitHub Pages, `file://`), sin Node,
-sin bundlers, sin servidor. Persistencia vía localStorage. Sumar una librería vía CDN sin costo de
-build se evalúa caso por caso, no se descarta de plano, pero no es el default ni se introduce sin
-justificación explícita en el spec correspondiente.
-*Razón: es la propuesta de valor central del proyecto — cualquiera lo abre y lo usa sin instalar
-nada.*
+### I. Local primero, nube opcional
+Crear, jugar y terminar un torneo DEBE funcionar por completo en el dispositivo, sin conexión
+después de la primera carga y sin cuenta. La nube es una capa opcional que solo interviene cuando
+el organizador decide compartir.
+- Una caída del servicio en la nube NO DEBE impedir registrar resultados.
+- Los cambios hechos sin conexión en un torneo compartido DEBEN sincronizarse al recuperarla.
+- Un conflicto entre versiones NO DEBE resolverse descartando datos en silencio.
+- El backend DEBE limitarse a guardar, leer y compartir torneos. No duplica reglas del motor.
 
-### II. Motor de torneo desacoplado de tema y competición
-El core de cálculo (generación de calendario, tabla de posiciones y desempates, generación y
-avance de bracket de eliminación) no debe contener nombres de competición, paletas de color,
-strings de UI, ni pools de equipos hardcodeados. Debe operar exclusivamente sobre estructuras de
-datos y un objeto de configuración de formato (ver Principio IV). Ninguna función del motor puede
-importar o referenciar directamente una constante específica de competición.
-*Razón: es la premisa completa del refactor — si el motor conoce "Mundial" o "FC 26", el desacople
-fracasó.*
+*Razón: los resultados se registran en vivo desde el celular, a menudo con mala conexión.*
+
+### II. Motor de torneo puro y desacoplado
+El motor (calendario, posiciones, desempates, generación y avance de la eliminación) DEBE ser
+código sin dependencias de interfaz, framework, almacenamiento, red ni competición.
+- Opera solo sobre los datos y la configuración que recibe como parámetros.
+- NO DEBE contener nombres de competición, colores, textos de marca ni listas de equipos.
+- Toda regla del motor DEBE tener pruebas automáticas. Un fallo corregido DEBE sumar la prueba que
+  lo reproduce.
+
+*Razón: el motor sobrevive a cualquier cambio de interfaz y es donde un error arruina un torneo.*
 
 ### III. Spec-driven, no vibe coding
-Ninguna funcionalidad se implementa sin spec previa (objetivo, restricciones, criterios de
-aceptación). Este documento y los artefactos que de él se deriven (`spec.md`, `plan.md`,
-`tasks.md`) son la fuente de verdad del proyecto. El código se ajusta a la spec, nunca al revés;
-si el código necesita divergir, primero se actualiza la spec con su razón.
-*Razón: es el método de trabajo elegido explícitamente para este proyecto, no una preferencia
-opcional.*
+Ninguna funcionalidad se implementa sin spec previa (objetivo, restricciones y criterios de
+aceptación). Los artefactos `spec.md`, `plan.md` y `tasks.md` son la fuente de verdad. Si el código
+necesita divergir, primero se actualiza la spec con su razón.
 
-### IV. Formato de competición como configuración, no como hardcode
-Los parámetros de formato (fase de grupos a partido único o ida/vuelta; eliminación directa a
-partido único o ida/vuelta; uso o no de penales en empate) son datos de configuración de cada
-instancia de torneo, nunca una propiedad fija de la competición ni una rama de código condicional
-por nombre de competición ("si es Champions, hacer X"). Cada competición puede sugerir un formato
-por defecto, pero el usuario siempre puede editarlo antes de confirmar la creación del torneo.
-*Razón: sin esto, cada competición nueva obliga a tocar el motor en vez de solo declarar
-configuración.*
+*Razón: es el método de trabajo elegido explícitamente para este proyecto.*
 
-### V. Un torneo activo, global, sin excepciones
-Solo existe un torneo activo en todo el sistema a la vez, independientemente de la competición. No
-hay múltiples torneos corriendo en paralelo ni mecanismos de archivado automático paralelo. La
-pantalla de selección de competición solo es alcanzable cuando no hay torneo activo.
-*Razón: decisión explícita para mantener el modelo de datos simple — un torneo activo por sesión,
-tal como funciona hoy la app, extendido a multi-competición sin agregar complejidad de
-concurrencia.*
+### IV. Todo lo personalizable es configuración
+Formato, reglas de puntaje, desempates, equipos, colores y textos de un torneo son datos, nunca
+ramas de código por nombre de competición.
+- Las competiciones incluidas DEBEN ser plantillas que usan el mismo esquema que las creadas por
+  el usuario, sin privilegios especiales.
+- Toda plantilla sugiere valores que el usuario puede editar antes de iniciar el torneo.
+- Agregar una plantilla NO DEBE exigir cambios en el motor.
+
+*Razón: una app para cualquiera no puede depender de que alguien programe cada competición.*
+
+### V. Integridad del torneo ante todo
+Ninguna acción puede dejar un torneo en un estado incoherente ni destruir datos sin aviso.
+- Cada clasificado DEBE terminar como campeón o eliminado por una derrota registrada. Nadie
+  desaparece del cuadro.
+- El sistema DEBE admitir cualquier número de participantes dentro de los límites publicados,
+  par o impar.
+- Toda corrección DEBE dejar coherentes las rondas posteriores y el campeón (ver D8).
+- Reemplazar, borrar o reiniciar un torneo DEBE pedir confirmación explícita.
+- Si no se puede guardar, la app DEBE avisar que el cambio no quedó guardado.
+
+*Razón: la auditoría de diciembre de 2026 encontró fallos que eliminaban jugadores, conservaban
+campeones incorrectos y reemplazaban torneos sin preguntar.*
 
 ### VI. Compatibilidad con Impeccable y las skills de Emil Kowalski
-Toda decisión de UI y animación debe poder ejecutarse limpiamente con esas skills en Claude Code:
-restricción visual, propósito claro en cada animación (nunca decorativa sin función),
-`transform`/`opacity` antes que cambios de layout, respeto a `prefers-reduced-motion`, coherencia
-visual entre pantallas y entre competiciones. No se proponen ni aceptan patrones de UI que entren
-en fricción con estos principios.
-*Razón: evitar que el trabajo de diseño hecho en este espacio de planeación choque con las
-herramientas que van a pulirlo en Claude Code.*
+Toda decisión de UI y animación DEBE poder ejecutarse con esas skills: propósito claro en cada
+animación, `transform`/`opacity` antes que cambios de layout, respeto a `prefers-reduced-motion` y
+coherencia entre pantallas y competiciones.
+- La interfaz es mobile-first y DEBE definir su comportamiento en móvil, tablet y escritorio.
+- Toda acción DEBE poder completarse con teclado, y el zoom del navegador NO DEBE bloquearse.
+- Los colores elegidos por el usuario NO DEBEN volver ilegible el texto.
+- La interfaz NO DEBE usar emojis. Los iconos e ilustraciones son SVG; v1 conserva además los
+  iconos de Font Awesome que ya usa.
+
+*Razón: la personalización y el uso público amplían quién usa la app y cómo puede verse.*
+
+### VII. Datos externos no confiables y privacidad mínima
+Todo dato que no nace en la sesión actual (archivo importado, enlace, respuesta de la nube o
+almacenamiento local) DEBE validarse contra el esquema versionado antes de reemplazar el estado.
+- Un dato inválido se rechaza sin alterar los torneos existentes ni impedir que la app abra.
+- Ningún texto o identificador externo DEBE insertarse como HTML sin escapar.
+- El servidor DEBE validar permisos, forma y tamaño de cada escritura.
+- Solo se guardan los datos que el torneo necesita. No se piden correos, teléfonos ni cuentas.
+- Antes de compartir, la app DEBE informar que quien tenga el enlace verá los nombres.
+
+*Razón: al compartir torneos, un archivo o enlace puede venir de cualquiera.*
 
 ## Restricciones de arquitectura (decisiones cerradas)
 
-Estas cuatro decisiones fueron cerradas explícitamente durante la fase de planeación y son
-vinculantes para cualquier spec o plan posterior. No se reabren sin una razón nueva documentada.
+Estas decisiones son vinculantes para cualquier spec o plan posterior. No se reabren sin una razón
+nueva documentada.
 
-### D1 — Torneo activo: global (no por competición)
-- Un solo torneo activo en todo el sistema.
-- Si hay un torneo activo, la pantalla de selección de competición no debe ser alcanzable. El
-  usuario debe finalizar o reiniciar el torneo activo primero.
-- "Reiniciar torneo" (en Config) pasa de llevar directo a la pantalla `setup` a llevar a la nueva
-  pantalla de selección de competición.
-- No se requiere archivado en slots paralelos — se mantiene una sola clave de estado de torneo
-  activo en localStorage.
+### D1 — Varios torneos por dispositivo
+- El organizador puede tener varios torneos y gestionarlos en una lista: crear, abrir, archivar
+  y borrar.
+- Cada torneo tiene identidad propia y se guarda de forma independiente: un fallo en uno no
+  afecta a los demás.
+- Reemplaza la regla de un único torneo activo de la versión 1.0.0.
 
 ### D2 — Asignación de equipos: mismo mecanismo en todas las competiciones
-- Champions League usa el mismo concepto que Mundial: asignación de equipo/club a cada jugador,
-  con las dos modalidades ya existentes (aleatorio con animación de sorteo, o manual vía
-  dropdown).
-- El campo `jugador.equipo` permanece en el modelo de datos core; no se vuelve exclusivo de una
-  competición.
-- Lo que varía por competición es el **pool de equipos** disponibles (selecciones nacionales para
-  Mundial, clubes para Champions) y los textos del flujo de asignación — ambos deben ser datos de
-  configuración de competición, no constantes globales del motor.
+- Todas las competiciones ofrecen sorteo y asignación manual.
+- La lista de equipos y los textos del flujo son configuración. El usuario puede editar la lista
+  o crear la suya.
 
-### D3 — Formato de torneo: personalizable, con default sugerido por competición
-- El formato (grupos a partido único o ida/vuelta; eliminación a partido único o ida/vuelta) es
-  siempre editable por el usuario en el flujo de creación del torneo, sin importar la competición
-  elegida.
-- Cada competición aporta un default sugerido:
-  - Mundial → sugerido: partido único (grupos y eliminación).
-  - Champions → sugerido: ida/vuelta (grupos y eliminación).
-- El motor debe aceptar cualquier combinación válida de estos parámetros sin conocer qué
-  competición los originó (ver Principio II y IV).
+### D3 — Formato personalizable, con valores sugeridos por plantilla
+- Grupos, eliminación y final se configuran por separado, a partido único o ida y vuelta.
+- Los formatos objetivo son liga, solo eliminación y grupos más eliminación.
+- Los puntos por resultado y el orden de los desempates son configurables.
+- La configuración queda fija al iniciar el torneo. Cambiarla después requiere una spec propia.
 
-### D4 — Pool de jugadores reutilizable entre torneos
-- Cada torneo nuevo arranca con lista de jugadores vacía por defecto.
-- Se ofrece la opción de importar jugadores desde un registro acumulado de jugadores de torneos
-  anteriores (no limitado al último torneo).
-- Esto requiere una entidad `jugador` conceptualmente separada de `jugador_en_torneo`, persistida
-  en una clave de localStorage distinta a la del torneo activo (ej. `jugadores_conocidos`).
-- Pendiente de spec (no bloqueante para esta constitución): mecanismo de deduplicación de nombres,
-  si se guarda historial de equipos usados por jugador, y si el registro se actualiza
-  automáticamente al confirmar jugadores en un torneo o requiere acción explícita.
+### D4 — Registro de jugadores reutilizable
+- Cada torneo arranca sin jugadores y permite importarlos de un registro local acumulado.
+- El registro es independiente de los torneos y NO se sube a la nube.
 
-## Mapa de partida — motor vs. tema/competición
+### D5 — Compartir por enlaces, sin cuentas
+- Un torneo compartido tiene dos enlaces: uno público de solo lectura y uno secreto de edición.
+- Quien tenga el enlace de edición puede editar. Perderlo implica no poder recuperarlo, y la app
+  DEBE advertirlo al crearlo.
+- Los enlaces no pueden ser adivinables. El servidor no guarda el secreto en texto plano y el
+  enlace público no permite deducirlo.
+- El organizador DEBE poder dejar de compartir y borrar la copia en la nube.
+- Agregar cuentas requiere enmendar esta decisión.
 
-Basado en lectura directa del código actual del repo (`app.js`, `index.html`, `styles.css`), no en
-suposiciones. Sirve como punto de partida para las specs de refactor, no reemplaza el análisis
-detallado que se haga en `/speckit.plan`.
+### D6 — Stack de la versión pública
+- Interfaz en Svelte 5 con TypeScript y Vite. El resultado de la compilación son archivos
+  estáticos.
+- Node se usa solo para desarrollo, pruebas, compilación y despliegue.
+- Los estilos, fuentes e iconos se sirven desde la propia app, sin CDN en tiempo de ejecución.
+- La versión pública requiere HTTP(S). Deja de garantizarse la apertura directa con `file://`.
+- Toda dependencia nueva se justifica en el plan correspondiente.
 
-**Ya genérico, reutilizable sin cambios de fondo:** Cálculo de posiciones y desempates;
-generación de calendario round-robin (parametrizable a ida/vuelta); motor de eliminación directa y
-penales (hoy asume partido único, aislado en dos funciones puntuales); export/import JSON;
-mecanismo de persistencia (`guardar`/`cargar`); sistema de tema dark/light vía `data-theme` + CSS
-variables (patrón a extender para paleta por competición); router basado en `estado.fase`;
-componentes UI base (match-card, standings-table, bracket-match, modales, toast).
+### D7 — Alojamiento gratuito y reemplazable
+- El alojamiento DEBE poder operar en un plan gratuito y no pausarse por inactividad.
+- El punto de partida es Cloudflare Workers con D1. Se confirma en el plan de la spec de torneos
+  compartidos.
+- El acceso a la nube queda detrás de una interfaz propia, para poder cambiar de proveedor.
 
-**Hardcodeado a Mundial 2026, requiere desacople:** `EQUIPOS_POOL` como constante global; paleta
-fija en `:root` de `styles.css` y stripe tricolor del header; colores Tailwind con prefijo `wc-`;
-strings específicos ("FC 26", "Mundial", nombre de archivo exportado, textos del modal de sorteo);
-formato de torneo cableado directo en el motor (asume siempre partido único); `NOMBRES_RONDAS`
-como constante global en vez de derivarse dinámicamente.
+### D8 — Correcciones que alteran rondas posteriores
+- Si una corrección cambia quién avanza, la app muestra los partidos posteriores afectados y pide
+  confirmación.
+- Al confirmar, se borran solo los resultados que dependían del cruce corregido y se recalculan
+  los cruces y el campeón. Al cancelar, nada cambia.
+- Si la corrección deja un cruce empatado, DEBE volver a pedir el desempate.
+
+### D9 — Pases directos (byes)
+- Si los clasificados no son potencia de dos, el cuadro se completa con pases directos en la
+  primera ronda, asignados a los mejor clasificados.
+- El cuadro sugerido separa a los mejores para que no se crucen al inicio. El organizador puede
+  modificarlo antes de confirmar.
+
+### D10 — Uso gratuito y nombres genéricos
+- La versión pública es gratuita.
+- Las plantillas incluidas usan nombres genéricos, como "Copa de selecciones" o "Copa de clubes".
+  No se usan nombres, logotipos ni escudos de competiciones de terceros.
+- El usuario DEBE poder cambiar el nombre de cualquier plantilla para su propio uso. Renombrarla
+  conserva su formato, reglas, equipos y colores, salvo que también decida editarlos.
+- El nombre personalizado se muestra en toda la app y en el torneo compartido, y no modifica la
+  plantilla original ni la de otros usuarios.
+- Los nombres que escriba un usuario son contenido suyo, no parte del producto.
+- Monetizar requiere enmendar esta decisión.
+
+## Transición de v1 a la versión pública
+
+La app actual (v1: HTML, CSS y JavaScript sin compilación, en GitHub Pages) sigue disponible hasta
+que la versión pública la reemplace.
+
+- **En v1 solo se corrigen fallos que dañan torneos o pierden datos:** pases directos, correcciones
+  de resultados, desempates, grupos inválidos, pérdida de datos durante la preparación, validación de
+  importaciones y la entrega de actualizaciones a quienes ya tienen la app guardada. Los demás
+  fallos se resuelven en la versión pública. v1 no recibe funciones nuevas.
+- **Las correcciones del motor DEBEN incluir pruebas reutilizables** en la versión pública.
+- **v1 conserva sus restricciones técnicas:** la app servida no requiere compilación y sigue
+  abriendo con `file://`. Las pruebas pueden usar Node sin formar parte de ella.
+- **v1 queda exenta de D1, D5, D6, D7 y D10** hasta su reemplazo. Los Principios V y VII le aplican
+  en el alcance del primer punto.
+- **Los torneos exportados desde v1 DEBEN poder importarse** en la versión pública. El navegador no
+  traslada los datos entre dominios, así que v1 DEBE avisar cómo exportarlos antes del cambio.
+- **v1 no se retira** hasta que la versión pública cubra todo su flujo actual, incluido el uso sin
+  conexión.
 
 ## Fuera de alcance de esta constitución
 
-No se asume ni se decide aquí — se resuelve en specs posteriores:
-- Detalles de implementación de deduplicación y actualización del pool de jugadores (D4).
-- Paleta exacta de Champions más allá del punto de partida (negro/plata/azul UEFA).
-- Si D1 + D4 combinados requieren más de una clave de localStorage o un esquema de datos distinto
-  al actual.
-- Alcance de mejoras adicionales (mecánicas de sorteo, penales, etc.) más allá de lo ya descrito —
-  no hay áreas protegidas de antemano, se afina durante el refactor.
+Se resuelve en las specs correspondientes:
+- Límites de participantes, tamaño de logo y cantidad de torneos.
+- Tiempo de conservación de torneos compartidos y protección contra abuso.
+- Mecanismo concreto de sincronización y de resolución de conflictos.
+- Frecuencia de actualización para espectadores.
+- Dominio propio, paletas y nombres definitivos de las plantillas.
 
 ## Governance
 
-Esta constitución tiene precedencia sobre cualquier spec, plan o tarea individual. Si una spec
-entra en conflicto con un principio o con una decisión D1–D4, la spec se ajusta o esta
-constitución se enmienda explícitamente con su razón documentada — nunca se ignora el conflicto en
-silencio. Toda spec y todo plan deben verificarse contra estos principios antes de pasar a
-implementación.
+Esta constitución tiene precedencia sobre cualquier spec, plan, tarea o guía del proyecto,
+incluido `CLAUDE.md`. Si un artefacto entra en conflicto con un principio o decisión, se ajusta el
+artefacto o se enmienda la constitución. El conflicto nunca se ignora en silencio.
 
-**Procedimiento de enmienda**: cualquier cambio a este documento requiere justificación explícita
-(qué cambia y por qué) registrada en el Sync Impact Report al inicio del archivo, y un incremento
-de versión según semver: MAJOR para remociones o redefiniciones incompatibles de principios o
-decisiones D1–D4; MINOR para principios o secciones nuevas o expansión material de guías
-existentes; PATCH para aclaraciones, redacción o correcciones no semánticas.
+**Procedimiento de enmienda**: todo cambio requiere la aprobación del responsable del proyecto,
+una justificación en el Sync Impact Report y un incremento de versión semántica: MAJOR para
+remociones o redefiniciones incompatibles; MINOR para principios, decisiones o secciones nuevas, o
+ampliaciones sustanciales; PATCH para aclaraciones y correcciones no semánticas.
 
-**Revisión de cumplimiento**: toda spec (`spec.md`), plan (`plan.md`) y lista de tareas
-(`tasks.md`) debe verificarse contra los Principios I–VI y las decisiones D1–D4 antes de pasar a
-implementación. Un conflicto no resuelto bloquea el avance a la siguiente fase del flujo Spec Kit.
+**Revisión de cumplimiento**: toda spec, plan y lista de tareas DEBE verificarse contra los
+Principios I a VII y las decisiones D1 a D10 antes de implementarse. Un conflicto sin resolver
+bloquea el avance. Las specs 001 a 007 se conservan como registro histórico de v1 y no se
+reescriben.
 
-**Version**: 1.0.0 | **Ratified**: 2026-08-23 | **Last Amended**: 2026-08-23
+**Version**: 2.0.0 | **Ratified**: 2026-08-23 | **Last Amended**: 2026-12-29

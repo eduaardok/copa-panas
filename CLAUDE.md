@@ -2,12 +2,21 @@
 
 ## Qué es esto ahora
 
-Este proyecto nació como "Torneo Amigos FC 26": una app de torneo de
-fútbol entre amigos con tema fijo Mundial 2026. Está evolucionando a
-**Copa Panas v2**, una app multi-competición (Mundial + Champions
-League, con más por venir) que arranca desde una pantalla de selección
-de competición y desacopla el motor de torneo de la capa de tema/
-formato de cada una.
+**Copa Panas** es una app para organizar torneos entre amigos. Nació como
+"Torneo Amigos FC 26" y está pasando a ser un producto público, gratuito
+y personalizable. Conviven dos versiones:
+
+- **App actual (v1 en la constitución)**: `index.html`, `styles.css`,
+  `app.js`, `motor.js`, `competiciones.js` y `sw.js` en la raíz. Solo
+  recibe correcciones de fallos que dañan torneos o pierden datos, sin
+  funciones nuevas.
+- **Versión pública**: todavía no existe en el repo. Será local primero,
+  con varios torneos por dispositivo y enlaces para compartir. Aquí va
+  toda función nueva.
+
+Antes de tocar código, identifica a cuál de las dos pertenece la tarea.
+El alcance exacto está en "Transición de v1 a la versión pública" de la
+constitución. Los specs 001 a 007 llaman "v2" a la app actual.
 
 Este archivo es el punto de entrada que Claude Code lee al inicio de
 cada sesión. Para las reglas de arquitectura no negociables y las
@@ -22,13 +31,13 @@ en detalle, la referencia.
 Este proyecto usa GitHub Spec Kit. El flujo de trabajo es:
 
 ```
-/speckit.constitution   → ya corrido. Ver .specify/memory/constitution.md
-/speckit.specify        → define QUÉ se construye (objetivo, criterios de aceptación)
-/speckit.clarify         → resuelve ambigüedades antes de planear
-/speckit.plan            → arquitectura técnica de la feature
-/speckit.tasks           → desglosa el plan en tareas ejecutables
-/speckit.analyze         → verifica consistencia contra la constitución (solo lectura)
-/speckit.implement       → ejecuta las tareas
+/speckit-constitution   → ya corrido. Ver .specify/memory/constitution.md
+/speckit-specify        → define QUÉ se construye (objetivo, criterios de aceptación)
+/speckit-clarify         → resuelve ambigüedades antes de planear
+/speckit-plan            → arquitectura técnica de la feature
+/speckit-tasks           → desglosa el plan en tareas ejecutables
+/speckit-analyze         → verifica consistencia contra la constitución (solo lectura)
+/speckit-implement       → ejecuta las tareas
 ```
 
 Reglas para Claude Code en este proyecto:
@@ -41,34 +50,38 @@ Reglas para Claude Code en este proyecto:
   lo más fácil de implementar.
 - Los specs viven en `specs/NNN-nombre-feature/` (spec.md, plan.md,
   tasks.md), numerados secuencialmente.
-- Antes de dar una tarea por terminada, se corre `/speckit.analyze`
+- Antes de dar una tarea por terminada, se corre `/speckit-analyze`
   contra la constitución.
 
 ---
 
-## Stack técnico (se mantiene desde v1)
+## Stack técnico
 
-- **HTML5** (`index.html`)
-- **CSS3** (`styles.css`) + **Tailwind CSS vía CDN**
-- **JavaScript ES6+** (`app.js`)
-- **Font Awesome** vía CDN (iconos — cero emojis en toda la interfaz)
-- **Google Fonts** — Bebas Neue (títulos/marcadores) e Inter (texto)
-- Sin build tools, sin Node, sin bundlers. Todo debe funcionar abriendo
-  `index.html` directamente o vía GitHub Pages.
-- Persistencia: `localStorage`. El esquema de claves puede crecer más
-  allá de `torneo_data` según lo que definan los specs de v2 (torneo
-  activo global + pool de jugadores reutilizable — ver constitución,
-  decisiones D1 y D4).
+### App actual
+- HTML, CSS y JavaScript ES6+ sin compilación. Debe seguir abriendo con
+  `file://` y desde GitHub Pages.
+- Tailwind, Font Awesome y Google Fonts (Bebas Neue e Inter) vía CDN.
+- Persistencia en `localStorage`: `torneo_data` y `jugadores_conocidos`.
+- Las pruebas del motor pueden usar Node, pero la app servida no depende
+  de Node.
+- Si cambia un archivo que se guarda para uso sin conexión, hay que subir
+  `CACHE_NAME` en `sw.js`; si no, la actualización no llega.
+
+### Versión pública (constitución, D6 y D7)
+- Svelte 5, TypeScript y Vite. Node solo para desarrollo, pruebas,
+  compilación y despliegue.
+- El motor es TypeScript puro: no importa Svelte, almacenamiento ni red.
+- Estilos, fuentes e iconos se sirven desde la propia app, sin CDN.
+- Requiere HTTP(S); no se garantiza `file://`.
+- Nube opcional para compartir. Punto de partida: Cloudflare Workers con
+  D1, por confirmar en el plan de esa spec.
 
 ---
 
 ## Responsive: mobile-first, pero PC también importa
 
-**Esto es un requisito nuevo de v2, no estaba en el spec original.**
-La v1 fue diseñada exclusivamente para mobile (bottom nav fijo estilo
-app nativa, modales tipo bottom-sheet, sin ningún breakpoint de
-escritorio). La v2 debe verse igual de cuidada en pantallas grandes,
-sin dejar de ser excelente en el celular.
+La app debe verse igual de cuidada en pantallas grandes sin dejar de ser
+excelente en el celular. Aplica a las dos versiones.
 
 Reglas concretas:
 - **Mobile sigue siendo la prioridad de diseño** — la mayoría de las
@@ -94,13 +107,17 @@ Reglas concretas:
 
 ## Diseño visual
 
-- **Rediseño profundo en v2**, aplicado a toda la app (no solo
-  pantallas nuevas de Champions) — ver constitución, Principio VI y
-  spec de refactor+rediseño combinado.
-- Paleta de Mundial se mantiene: negro `#07090f`, rojo `#e0182d`, azul
-  `#0052c8`, verde `#00a64e`, dorado `#c9a84c`. Champions define su
-  propia paleta (punto de partida: negro/plata/azul UEFA) como parte
-  de su spec específica, no de esta.
+- La versión pública parte de la identidad actual, documentada en
+  `DESIGN.md`. Cambiarla requiere una spec.
+- **Paletas**: son datos de cada plantilla y el usuario puede editarlas.
+  Punto de partida para selecciones: negro `#07090f`, rojo `#e0182d`,
+  azul `#0052c8`, verde `#00a64e`, dorado `#c9a84c`. Para clubes:
+  negro, plata y azul.
+- Los colores que elija el usuario no pueden volver ilegible el texto.
+- **Nombres**: las plantillas de la versión pública traen nombres
+  genéricos ("Copa de selecciones", "Copa de clubes"), sin marcas de
+  terceros. El usuario puede renombrarlas para su uso y conservan su
+  formato, reglas, equipos y colores (D10).
 - Toda animación e interacción debe respetar el Principio VI de la
   constitución: propósito claro, `transform`/`opacity` antes que
   layout, `prefers-reduced-motion`, coherencia entre pantallas y entre
@@ -108,21 +125,19 @@ Reglas concretas:
   `emil-design-eng` instaladas en el proyecto — no se reinventan
   reglas de motion por fuera de ellas.
 - **Cero emojis** en cualquier parte de la interfaz — navegación,
-  tablas, botones, mensajes, pantalla de campeón. Solo Font Awesome o
-  SVG inline.
+  tablas, botones, mensajes, pantalla de campeón. Iconos e
+  ilustraciones en SVG. La app actual conserva además los iconos de
+  Font Awesome que ya usa.
 
 ---
 
-## Estándares de código (se mantienen desde v1)
+## Estándares de código
 
 - Comentarios en español, funciones pequeñas con nombres descriptivos
   en español (`calcularPosiciones`, `generarCalendario`, etc.) — este
-  estándar se extiende también al código nuevo de v2, incluida
-  cualquier capa de configuración de competición.
-- Sin dependencias externas más allá de las ya listadas en el stack.
-  Sumar una librería nueva vía CDN se evalúa caso por caso (ver
-  Principio I de la constitución), no se agrega sin justificarlo en el
-  spec correspondiente.
+  estándar aplica a las dos versiones.
+- Toda dependencia nueva se justifica en el plan correspondiente. A la
+  app actual no se le suman dependencias.
 - No usar `eval()`, no usar `document.write()`.
 - Manejar errores con `try/catch` donde haya riesgo real (parsing
   JSON, localStorage lleno, etc.).
@@ -130,6 +145,13 @@ Reglas concretas:
   avance de bracket) no debe importar ni referenciar constantes
   específicas de competición — ver Principio II de la constitución.
   Esto es una regla dura, no una preferencia de estilo.
+- Toda regla del motor lleva prueba automática, y todo fallo corregido
+  suma la prueba que lo reproduce.
+- Archivos importados, enlaces y datos guardados se validan antes de
+  reemplazar el estado. Ningún texto **ni identificador** externo se
+  inserta como HTML sin escapar (Principio VII).
+- Ninguna acción deja un torneo incoherente ni borra datos sin confirmar
+  (Principio V).
 
 ### Compatibilidad mobile (se mantiene, ahora junto a desktop)
 - Evitar `vh` en iOS (usar `dvh` o JS para altura real).
@@ -137,6 +159,8 @@ Reglas concretas:
   además ahora hay que pensar en el estado hover real de desktop, que
   sí debe usarse ahí donde aporte).
 - Touch events y scroll nativo sin bloqueos.
+- No bloquear el zoom del navegador y permitir completar toda acción con
+  teclado (Principio VI).
 - Inputs con `font-size: 16px` mínimo para evitar zoom automático de
   Safari.
 - Todos los modales/popups se cierran con botón X y tocando/clickeando
@@ -155,22 +179,24 @@ Reglas concretas:
 
 ## Deploy
 
-- GitHub Pages. Rutas relativas siempre (`./styles.css`, `./app.js`).
-- Debe funcionar tanto con `file://` como desde
-  `https://usuario.github.io/repo/`.
-- `index.html` en la raíz del repo.
-- CDN links siempre HTTPS.
+- **App actual**: GitHub Pages, en `https://eduaardok.github.io/copa-panas/`.
+  `index.html` en la raíz, rutas siempre relativas y CDN por HTTPS.
+- **Versión pública**: se define en su plan. La app actual no se retira
+  hasta que la nueva cubra todo su flujo, incluido el uso sin conexión.
+- Los torneos guardados no pasan solos de un dominio a otro. La versión
+  pública debe importar los archivos exportados desde la app actual.
 
 ---
 
 ## Notas importantes
 
-- La app no fuerza estructuras de grupos ni de eliminación — el
-  usuario siempre tiene la última palabra, dentro de los límites que
-  define el formato configurado (ver constitución, decisión D3).
-- Si `localStorage` está vacío, se muestra la pantalla de selección de
-  competición (en v1 era el setup directo — esto cambia en v2, ver
-  constitución D1).
-- Funcionar perfectamente en Chrome para Android y Safari para iPhone
-  (iOS 15+), y ahora también en navegadores de escritorio modernos
-  (Chrome, Safari, Firefox, Edge).
+- La app no fuerza estructuras de grupos ni de eliminación: el usuario
+  tiene la última palabra, dentro del formato configurado (D3).
+- Se admite cualquier número de participantes dentro del límite, par o
+  impar. Los cuadros incompletos se resuelven con pases directos (D9).
+- Corregir un resultado que cambia quién avanza avisa, pide confirmación
+  y borra solo los resultados posteriores afectados (D8).
+- Sin torneos guardados, la app actual abre la selección de competición y
+  mantiene un único torneo activo. La versión pública permite varios (D1).
+- Debe funcionar en Chrome para Android, Safari para iPhone (iOS 15+) y
+  navegadores de escritorio modernos (Chrome, Safari, Firefox, Edge).
