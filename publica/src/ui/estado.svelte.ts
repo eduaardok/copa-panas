@@ -7,6 +7,7 @@ import { nuevoId } from '../motor';
 import { crearNubeHttp } from '../nube/cliente';
 import { resolverConflicto, sincronizar, type Puerto, type Resultado } from '../nube/sincronizar';
 import { reducirLogo } from './logo';
+import type { NombreIcono } from './piezas/Icono.svelte';
 
 /* Estado de la app: lo que hay guardado más lo que la interfaz necesita recordar. */
 
@@ -31,25 +32,28 @@ export const datos = {
 };
 
 // ── Avisos ───────────────────────────────────────────────────
-export interface Aviso { id: number; texto: string; tipo: 'bien' | 'mal' }
+export interface Aviso { id: number; texto: string; tipo: 'bien' | 'mal'; accion?: { texto: string; hacer: () => void } | undefined }
 let avisoActual = $state.raw<Aviso | null>(null);
 let relojAviso: ReturnType<typeof setTimeout> | undefined;
 export const aviso = { get actual() { return avisoActual; } };
-export function avisar(texto: string, tipo: Aviso['tipo'] = 'bien'): void {
+export function avisar(texto: string, tipo: Aviso['tipo'] = 'bien', accion?: Aviso['accion']): void {
   clearTimeout(relojAviso);
-  avisoActual = { id: Date.now(), texto, tipo };
-  relojAviso = setTimeout(() => { avisoActual = null; }, tipo === 'mal' ? 6000 : 2600);
+  avisoActual = { id: Date.now(), texto, tipo, accion };
+  relojAviso = setTimeout(quitarAviso, accion ? 12000 : tipo === 'mal' ? 6000 : 2600);
+}
+export function quitarAviso(): void {
+  clearTimeout(relojAviso);
+  avisoActual = null;
 }
 
 // ── Diálogo de decisión ──────────────────────────────────────
-export interface Opcion { valor: string; texto: string; clase?: 'peligro' | 'primario' }
+export interface Opcion { valor: string; texto: string; clase?: 'peligro' | 'primario'; icono?: NombreIcono }
 export interface Pregunta { titulo: string; mensaje: string; lista?: string[]; opciones: Opcion[]; cancelar?: string; responder: (v: string | null) => void }
 let preguntaActual = $state.raw<Pregunta | null>(null);
 export const pregunta = { get actual() { return preguntaActual; } };
 /** Devuelve el valor elegido o null si se cancela. */
 export function preguntar(p: Omit<Pregunta, 'responder'>): Promise<string | null> {
   preguntaActual?.responder(null);
-  avisoActual = null; // un aviso previo taparía los botones
   return new Promise(resolver => {
     const esta: Pregunta = { ...p, responder: v => { if (preguntaActual === esta) preguntaActual = null; resolver(v); } };
     preguntaActual = esta;
@@ -83,6 +87,16 @@ export function modificar(id: string, cambio: (t: Torneo) => Torneo): boolean {
   const bien = escribir({ ...r, torneo: { ...torneo, actualizado }, nube: r.nube && { ...r.nube, pendiente: true } });
   if (bien && r.nube) programarSincronia(id);
   return bien;
+}
+/** Vuelve al torneo `previo` solo si nada cambió desde la acción que se deshace. */
+export function deshacer(previo: Torneo): () => void {
+  const marca = buscar(previo.id)?.torneo.actualizado;
+  return () => {
+    let vigente = false;
+    const bien = modificar(previo.id, x => { vigente = x.actualizado === marca; return vigente ? previo : x; });
+    if (!vigente) avisar('No se puede deshacer: el torneo cambió después.', 'mal');
+    else if (bien) avisar('Resultado recuperado');
+  };
 }
 export const agregarTorneo = (torneo: Torneo) => escribir({ torneo, archivado: false, nube: null });
 export function archivar(id: string, archivado: boolean): void {

@@ -15,7 +15,7 @@
   }
 </script>
 <form class="pila angosto" style="gap:32px" onsubmit={guardar}>
-  <h1>Editar plantilla</h1>
+  <h1 class="marcador">Editar plantilla</h1>
   <label class="campo"><span>Nombre</span><input class="entrada" required maxlength={LIMITES.nombreTorneo} value={p.nombre} oninput={e => { p = { ...p, nombre: e.currentTarget.value }; }} /></label>
   <section class="pila"><h2>Reglas</h2><EditorReglas config={p.config} cambiar={config => { p = { ...p, config }; }} /></section>
   <section class="pila"><h2>Equipos</h2><label class="interruptor"><input type="checkbox" checked={p.conEquipos} onchange={e => { p = { ...p, conEquipos: e.currentTarget.checked }; }} />Cada jugador usa un equipo</label>

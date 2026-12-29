@@ -29,7 +29,7 @@ export const PLANTILLAS_INCLUIDAS: readonly Plantilla[] = [
   {
     id: 'eliminacion-rapida', nombre: 'Eliminación rápida', conEquipos: false, equipos: [],
     config: { ...BASE, formato: 'eliminacion' },
-    estilo: { primario: '#b3122a', secundario: '#fac21e', acento: '#fac21e', logo: '' }
+    estilo: { primario: '#6b2fb3', secundario: '#0b1220', acento: '#fac21e', logo: '' }
   }
 ];
 

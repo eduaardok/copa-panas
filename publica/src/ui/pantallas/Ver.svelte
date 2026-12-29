@@ -34,13 +34,13 @@
 {#if error}<p class="nota mal" role="status" style="margin-bottom:16px">{error}</p>{/if}
 {#if t}
   {const a = $derived(avance(t))}
-  <div class="pila-s" style="margin-bottom:24px"><h1>{t.nombre}</h1><p class="suave">{FASES[t.fase]}{a.total ? `, ${a.jugados} de ${a.total} partidos` : ''}. Se actualiza solo.</p></div>
-  <Campeon {t} />
+  <div class="pila-s" style="margin-bottom:24px"><h1 class="marcador entera">{t.nombre}</h1><p class="suave">{FASES[t.fase]}{a.total ? `, ${a.jugados} de ${a.total} partidos` : ''}. Se actualiza solo.</p></div>
+  {#if actual === (usaCuadro(t.config) ? 'llave' : 'grupos')}<Campeon {t} soloLectura />{/if}
   {#if t.fase === 'preparacion'}<p class="nota">El torneo todavía no empieza. {t.jugadores.length} jugadores anotados.</p>
   {:else}
     {#if usaGrupos(t.config) && usaCuadro(t.config)}
       <div class="opciones" role="group" aria-label="Vista" style="margin-bottom:24px">
-        {#each [['grupos', 'Grupos'], ['llave', 'Llave']] as const as [v, texto]}<label><input type="radio" name="vista" checked={actual === v} onchange={() => { vista = v; }} /><span>{texto}</span></label>{/each}
+        {#each [['grupos', 'Partidos'], ['llave', 'Llave']] as const as [v, texto]}<label><input type="radio" name="vista" checked={actual === v} onchange={() => { vista = v; }} /><span>{texto}</span></label>{/each}
       </div>
     {/if}
     {#if usaGrupos(t.config) && actual === 'grupos'}<Grupos {t} soloLectura />{:else}<Llave {t} soloLectura />{/if}

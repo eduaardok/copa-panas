@@ -37,7 +37,7 @@
       {#if estado?.tipo === 'conflicto'}Hay otra versión del torneo.
       {:else if r.nube.pendiente}Hay cambios por subir.{estado?.tipo === 'pendiente' ? ` ${estado.motivo}` : ''}
       {:else}Todo está al día.{/if}
-      {#if r.nube.pendiente || estado?.tipo === 'conflicto'}<button class="boton simple" type="button" onclick={() => sincronizarTorneo(r.torneo.id)}>{estado?.tipo === 'conflicto' ? 'Elegir versión' : 'Subir ahora'}</button>{/if}
+      {#if r.nube.pendiente || estado?.tipo === 'conflicto'}<button class="boton" type="button" onclick={() => sincronizarTorneo(r.torneo.id)}>{estado?.tipo === 'conflicto' ? 'Elegir versión' : 'Subir ahora'}</button>{/if}
     </p>
     {#each [{ titulo: 'Para seguir el torneo', url: ver, ayuda: 'Solo lectura. Puedes enviarlo a cualquiera.' }, { titulo: 'Para editar', url: editar, ayuda: 'Secreto: quien lo tenga puede cambiar todo. Guárdalo, porque no se puede recuperar.' }] as e (e.titulo)}
       <div class="pila-s">

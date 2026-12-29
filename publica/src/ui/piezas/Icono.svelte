@@ -12,11 +12,12 @@
     tabla: 'M4 6h16M4 12h16M4 18h16M9 6v12',
     llave: 'M4 5h5v6h6M4 17h5v-6M15 11h5', editar: 'M5 19h3L18 9l-3-3L5 16v3ZM13 8l3 3',
     basura: 'M5 7h14M10 7V4h4v3M7 7l1 13h8l1-13', archivo: 'M4 5h16v4H4zM6 9v10h12V9M10 13h4',
-    bien: 'M5 12l5 5 9-10'
+    bien: 'M5 12l5 5 9-10', puntos: 'M5 12h.01M12 12h.01M19 12h.01',
+    cancha: 'M4 5h16v14H4zM12 5v14M4 10h3v4H4M20 10h-3v4h3', entrar: 'M12 4v11M8 11l4 4 4-4M5 13v6h14v-6'
   };
   export type NombreIcono = keyof typeof TRAZOS;
 </script>
 <script lang="ts">
-  let { nombre, tam = 22 }: { nombre: NombreIcono; tam?: number } = $props();
+  let { nombre, tam = 22, trazo = 2 }: { nombre: NombreIcono; tam?: number; trazo?: number } = $props();
 </script>
-<svg width={tam} height={tam} viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex:none"><path d={TRAZOS[nombre]} /></svg>
+<svg width={tam} height={tam} viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width={nombre === 'puntos' ? 3.6 : trazo} stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex:none"><path d={TRAZOS[nombre]} /></svg>

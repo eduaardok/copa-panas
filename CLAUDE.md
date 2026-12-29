@@ -107,8 +107,8 @@ Reglas concretas:
 
 ## Diseño visual
 
-- La versión pública parte de la identidad actual, documentada en
-  `DESIGN.md`. Cambiarla requiere una spec.
+- La app actual sigue `DESIGN.md`. La versión pública sigue
+  `publica/DESIGN.md` (spec 015). Cambiar cualquiera requiere una spec.
 - **Paletas**: son datos de cada plantilla y el usuario puede editarlas.
   Punto de partida para selecciones: negro `#07090f`, rojo `#e0182d`,
   azul `#0052c8`, verde `#00a64e`, dorado `#c9a84c`. Para clubes:

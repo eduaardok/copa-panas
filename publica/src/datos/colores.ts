@@ -2,7 +2,7 @@ import type { Estilo } from './esquema';
 
 /* Los colores elegidos por el usuario se ajustan para que el texto siempre se lea. */
 
-export const FONDOS = { oscuro: ['#07090f', '#121826', '#1b2231'], claro: ['#f0f4fa', '#ffffff', '#e2e8f4'] } as const;
+export const FONDOS = { oscuro: ['#07090f', '#121826', '#1f293c'], claro: ['#ffffff', '#eef2f8', '#dde5f1'] } as const;
 export type Tema = keyof typeof FONDOS;
 type RGB = [number, number, number];
 
@@ -37,17 +37,27 @@ export function legibleSobre(hex: string, fondos: readonly string[], tema: Tema,
 export const textoSobre = (hex: string) => (contraste('#ffffff', hex) >= 4.5 ? '#ffffff' : '#000000');
 const tenue = (hex: string, alfa: number) => `rgba(${aRGB(hex).join(',')},${alfa})`;
 
+/** Combinaciones listas para quien no quiere elegir color por color. */
+export const PALETAS: { nombre: string; colores: Pick<Estilo, 'primario' | 'secundario' | 'acento'> }[] = [
+  { nombre: 'Azul', colores: { primario: '#0052c8', secundario: '#e0182d', acento: '#fac21e' } },
+  { nombre: 'Verde', colores: { primario: '#00713a', secundario: '#0052c8', acento: '#fac21e' } },
+  { nombre: 'Violeta', colores: { primario: '#6b2fb3', secundario: '#0b1220', acento: '#fac21e' } },
+  { nombre: 'Naranja', colores: { primario: '#b84300', secundario: '#0b1220', acento: '#ffd23f' } },
+  { nombre: 'Turquesa', colores: { primario: '#0b6e75', secundario: '#e0182d', acento: '#ffd23f' } },
+  { nombre: 'Noche y plata', colores: { primario: '#27324a', secundario: '#2746b8', acento: '#c0c4cc' } }
+];
+
 /** Variables CSS que dependen de la personalización. */
 export function variablesDeEstilo(estilo: Estilo, tema: Tema): Record<string, string> {
   const primarioTexto = legibleSobre(estilo.primario, FONDOS[tema], tema);
-  const acentoTexto = legibleSobre(estilo.acento, FONDOS[tema], tema);
   return {
     '--primario': estilo.primario,
     '--sobre-primario': textoSobre(estilo.primario),
     '--primario-texto': primarioTexto,
-    '--primario-tenue': tenue(primarioTexto, 0.12),
-    '--acento-texto': acentoTexto,
-    '--acento-tenue': tenue(acentoTexto, 0.12),
-    '--franja': `linear-gradient(90deg, ${estilo.secundario}, ${estilo.primario} 50%, ${estilo.acento})`
+    '--primario-tenue': tenue(primarioTexto, 0.1),
+    '--secundario': estilo.secundario,
+    '--acento': estilo.acento,
+    '--sobre-acento': textoSobre(estilo.acento),
+    '--franja': `linear-gradient(90deg, ${estilo.secundario} 50%, ${estilo.acento} 50%)`
   };
 }

@@ -1,6 +1,6 @@
 # Hoja de ruta de specs
 
-**Estado**: 008 a 013 implementadas en local. La 014 espera el despliegue del responsable.
+**Estado**: 008 a 013 y 015 implementadas en local. La 014 espera el despliegue del responsable.
 
 | Orden | Spec | Resultado para el usuario | Depende de |
 |---|---|---|---|
@@ -11,5 +11,6 @@
 | 012 | Formatos y reglas | Liga, solo eliminación, puntaje y desempates configurables. | 011 |
 | 013 | Torneos compartidos | Enlace público para seguir y enlace secreto para editar. | 010 |
 | 014 | Lanzamiento público | Aviso de privacidad, límites de uso, accesibilidad, dominio y reemplazo de la app actual. | 009 a 013 |
+| 015 | Rediseño visual y de uso | Anotar más rápido, preparar por pasos y una identidad más clara y accesible. | 009 a 013 |
 
 La 013 no depende de la 012: compartir puede adelantarse a los formatos nuevos.

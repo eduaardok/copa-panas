@@ -2,7 +2,7 @@
   import type { Torneo } from '../../datos/esquema';
   import { alteraClasificacion, anotarEliminacion, anotarGrupo, definirClasificados, nombreDeRonda, pideDesempate, type Desempate, type Marcador } from '../../datos/torneo';
   import { global, legsDe } from '../../motor';
-  import { avisar, buscar, modificar, preguntar } from '../estado.svelte';
+  import { avisar, buscar, deshacer, modificar, preguntar } from '../estado.svelte';
   import { ir } from '../ruta.svelte';
   import Dialogo from './Dialogo.svelte';
   import Icono from './Icono.svelte';
@@ -30,7 +30,18 @@
   const legs = $derived(deLlave ? legsDe(t.partidosEliminacion, deLlave.cruceId) : []);
   const otro = $derived(legs.find(l => l.id !== partidoId));
 
-  const paso = (v: string, d: number) => String(Math.max(0, Math.min(99, (valido(v) ? Number(v) : d > 0 ? -1 : 0) + d)));
+  // Tocar un botón con el marcador vacío pone el otro lado en 0: un 1-0 se anota con un toque
+  function paso(lado: 'l' | 'v', d: number) {
+    const v = lado === 'l' ? gl : gv;
+    const nuevo = String(Math.max(0, Math.min(99, (valido(v) ? Number(v) : 0) + d)));
+    gl = lado === 'l' ? nuevo : gl.trim() || '0';
+    gv = lado === 'v' ? nuevo : gv.trim() || '0';
+    error = '';
+  }
+  // Con pantalla táctil, enfocar el número abriría el teclado encima de los botones
+  const tactil = matchMedia('(pointer: coarse)').matches;
+  const detalle = $derived(deLlave ? `${nombreDeRonda(t, deLlave.ronda)}${legs.length > 1 ? (deLlave.leg === 2 ? ', vuelta' : ', ida') : ''}` : deGrupo ? `${t.grupos.find(g => g.id === deGrupo.grupoId)?.nombre ?? ''}, fecha ${deGrupo.jornada}` : '');
+  const lectura = $derived(!m ? 'Toca + o escribe los goles' : m.golesLocal === m.golesVisitante ? 'Empate' : `Gana ${nombre(m.golesLocal! > m.golesVisitante! ? partido!.localId : partido!.visitanteId)}`);
 
   function guardar(e: SubmitEvent) {
     e.preventDefault();
@@ -42,7 +53,13 @@
   async function aplicar(marcador: Marcador, d: Desempate | null) {
     // Se calcula sobre lo último guardado: otra pestaña o dispositivo pudo cambiarlo
     const actual = buscar(t.id)?.torneo ?? t;
-    const terminado = marcador.golesLocal === null ? 'Resultado borrado' : 'Resultado guardado';
+    const terminar = () => {
+      const hayCampeon = !actual.campeon && !!buscar(t.id)?.torneo.campeon;
+      if (marcador.golesLocal === null) avisar('Resultado borrado', 'bien', { texto: 'Deshacer', hacer: deshacer(actual) });
+      else if (!hayCampeon) avisar('Resultado guardado');
+      cerrar();
+      if (hayCampeon) scrollTo(0, 0); // el campeón ocupa la parte de arriba
+    };
     if (deGrupo) {
       let rehacer = false;
       if (alteraClasificacion(actual, partidoId, marcador)) {
@@ -57,7 +74,7 @@
         const y = anotarGrupo(x, partidoId, marcador);
         return rehacer ? definirClasificados({ ...y, clasificados: [] }) : y;
       });
-      if (bien) { avisar(terminado); cerrar(); if (rehacer) ir(`/torneo/${t.id}/llave`); }
+      if (bien) { terminar(); if (rehacer) ir(`/torneo/${t.id}/llave`); }
       return;
     }
     if (!actual.partidosEliminacion.some(p => p.id === partidoId)) { avisar('Ese partido ya no existe: la llave cambió.', 'mal'); cerrar(); return; }
@@ -71,41 +88,52 @@
       });
       if (!v) return;
     }
-    if (modificar(t.id, x => anotarEliminacion(x, partidoId, marcador, d).torneo)) { avisar(terminado); cerrar(); }
+    if (modificar(t.id, x => anotarEliminacion(x, partidoId, marcador, d).torneo)) terminar();
   }
   const borrar = () => aplicar({ golesLocal: null, golesVisitante: null }, null);
 </script>
 {#if partido}
-  <Dialogo titulo={deLlave ? `${nombreDeRonda(t, deLlave.ronda)}${legs.length > 1 ? (deLlave.leg === 2 ? ', vuelta' : ', ida') : ''}` : 'Resultado'} {cerrar}>
+  <Dialogo titulo={partido.jugado ? 'Corregir resultado' : 'Anotar resultado'} {detalle} {cerrar}>
     <form onsubmit={guardar} class="pila">
       {#if otro?.jugado}
         {const g = $derived(global([otro]))}
-        <p class="suave chico">{otro.leg === 1 ? 'Ida' : 'Vuelta'}: {nombre(otro.localId)} {g.a}-{g.b} {nombre(otro.visitanteId)}</p>
+        <p class="nota chico">{otro.leg === 1 ? 'Ida' : 'Vuelta'}: {nombre(otro.localId)} {g.a}, {nombre(otro.visitanteId)} {g.b}</p>
       {/if}
-      {#each [{ id: partido.localId, get v() { return gl; }, set v(x) { gl = x; } }, { id: partido.visitanteId, get v() { return gv; }, set v(x) { gv = x; } }] as lado, i (lado.id)}
-        <div class="fila">
-          <label class="crece corta nombre" for="goles-{i}">{nombre(lado.id)}</label>
-          <button type="button" class="boton icono" aria-label="Un gol menos para {nombre(lado.id)}" onclick={() => { lado.v = paso(lado.v, -1); error = ''; }}><Icono nombre="menos" /></button>
-          <input id="goles-{i}" class="entrada marcador" inputmode="numeric" autocomplete="off" maxlength="2" value={lado.v} data-foco={i === 0 ? '' : undefined} onfocus={e => e.currentTarget.select()} oninput={e => { lado.v = e.currentTarget.value; error = ''; }} />
-          <button type="button" class="boton icono" aria-label="Un gol más para {nombre(lado.id)}" onclick={() => { lado.v = paso(lado.v, 1); error = ''; }}><Icono nombre="mas" /></button>
-        </div>
-      {/each}
+      <div class="lados">
+        {#each [{ id: partido.localId, k: 'l' as const, v: gl }, { id: partido.visitanteId, k: 'v' as const, v: gv }] as lado, i (lado.id)}
+          {const j = $derived(t.jugadores.find(x => x.id === lado.id))}
+          <div class="lado">
+            <label for="goles-{i}"><strong class="entera">{j?.nombre}</strong>{#if j?.equipo}<span class="entera chico suave">{j.equipo}</span>{/if}</label>
+            <input id="goles-{i}" class="marcador" inputmode="numeric" autocomplete="off" maxlength="2" placeholder="–" value={lado.v} data-foco={i === 0 && !tactil ? '' : undefined} onfocus={e => e.currentTarget.select()} oninput={e => { if (lado.k === 'l') gl = e.currentTarget.value; else gv = e.currentTarget.value; error = ''; }} />
+            <div class="pasos">
+              <button type="button" class="boton icono" aria-label="Un gol menos para {j?.nombre}" onclick={() => paso(lado.k, -1)}><Icono nombre="menos" tam={26} /></button>
+              <button type="button" class="boton icono" aria-label="Un gol más para {j?.nombre}" onclick={() => paso(lado.k, 1)}><Icono nombre="mas" tam={26} trazo={2.6} /></button>
+            </div>
+          </div>
+        {/each}
+      </div>
+      <p class="lectura entera" role="status">{lectura}</p>
       {#if empate}
         <fieldset>
           <legend>{legs.length > 1 ? 'Global empatado. ' : ''}{t.config.penales ? '¿Quién ganó los penales?' : '¿Quién avanza?'}</legend>
           <div class="opciones">
             {#each [partido.localId, partido.visitanteId] as id (id)}
-              <label><input type="radio" name="avanza" checked={avanza === id} onchange={() => { avanza = id; error = ''; }} /><span>{nombre(id)}</span></label>
+              <label><input type="radio" name="avanza" checked={avanza === id} onchange={() => { avanza = id; error = ''; }} /><span class="entera">{nombre(id)}</span></label>
             {/each}
           </div>
         </fieldset>
       {/if}
       {#if error}<p class="nota mal" role="alert">{error}</p>{/if}
-      <button class="boton primario ancho" type="submit">Guardar resultado</button>
-      {#if partido.jugado}<button class="boton simple ancho" type="button" onclick={borrar}>Borrar resultado</button>{/if}
+      <div class="pila-s"><button class="boton primario ancho" type="submit">Guardar resultado</button>
+      {#if partido.jugado}<button class="boton peligro ancho" type="button" onclick={borrar}><Icono nombre="basura" tam={20} />Borrar resultado</button>{/if}</div>
     </form>
   </Dialogo>
 {/if}
 <style>
-  .nombre { font-weight: 700; } .marcador { width: 68px; flex: none; text-align: center; font-size: 32px; padding: 4px; }
+  .lados { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: 16px; } .lado { display: flex; flex-direction: column; gap: 10px; }
+  label[for] { flex: 1; text-align: center; line-height: 1.3; } label[for] > * { display: block; } strong { font-weight: 600; }
+  .lado input { --foco: var(--primario-texto); width: 100%; height: 104px; padding: 8px 0 0; border: 1px solid var(--borde-control); border-radius: 14px; background: var(--placa); color: var(--placa-texto); text-align: center; font-size: 5.25rem; caret-color: #fff; } .lado input::placeholder { color: var(--placa-2); opacity: 1; }
+  .pasos { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; } .pasos .boton { width: auto; min-height: 56px; }
+  .lectura { text-align: center; font-weight: 600; }
+  @media (max-height: 480px) { .lado input { height: 64px; font-size: 3rem; } .pasos .boton { min-height: 44px; } }
 </style>

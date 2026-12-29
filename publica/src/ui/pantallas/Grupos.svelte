@@ -1,51 +1,80 @@
 <script lang="ts">
   import type { Torneo } from '../../datos/esquema';
-  import { avance, definirClasificados, elegirCampeonLiga, empatadosEnLiga, gruposCompletos } from '../../datos/torneo';
+  import { definirClasificados, elegirCampeonLiga, empatadosEnLiga } from '../../datos/torneo';
+  import type { PartidoGrupo } from '../../motor';
   import { confirmar, modificar } from '../estado.svelte';
   import { ir } from '../ruta.svelte';
   import DialogoPartido from '../piezas/DialogoPartido.svelte';
   import FilaPartido from '../piezas/FilaPartido.svelte';
+  import Icono from '../piezas/Icono.svelte';
+  import Siguiente from '../piezas/Siguiente.svelte';
   import Tabla from '../piezas/Tabla.svelte';
   let { t, soloLectura = false }: { t: Torneo; soloLectura?: boolean } = $props();
-  let indice = $state(0);
+  const A_LA_VISTA = 3;
+  const pendientesDe = (grupoId: string) => t.partidosGrupos.filter(p => p.grupoId === grupoId && !p.jugado).sort((a, b) => a.jornada - b.jornada);
+  // Se entra por el primer grupo con partidos por jugar
+  // svelte-ignore state_referenced_locally
+  let indice = $state(Math.max(0, t.grupos.findIndex(g => pendientesDe(g.id).length)));
   let abierto = $state<string | null>(null);
+  let verTodos = $state(false);
   const g = $derived(t.grupos[indice] ?? t.grupos[0]!);
-  const partidos = $derived(t.partidosGrupos.filter(p => p.grupoId === g.id));
-  const jornadas = $derived([...new Set(partidos.map(p => p.jornada))].sort((a, b) => a - b));
+  const faltanAqui = $derived(pendientesDe(g.id));
+  const resto = $derived(faltanAqui.slice(1));
+  const jugados = $derived(t.partidosGrupos.filter(p => p.grupoId === g.id && p.jugado).sort((a, b) => b.jornada - a.jornada));
   const empatados = $derived(t.campeon ? [] : empatadosEnLiga(t));
   const faltan = $derived(t.partidosGrupos.filter(p => !p.jugado).length);
+  const porArmar = $derived(!soloLectura && t.config.formato === 'grupos_eliminacion' && t.fase === 'grupos');
+  const otro = $derived(faltanAqui.length ? -1 : t.grupos.findIndex(x => pendientesDe(x.id).length));
+  const abrir = (p: PartidoGrupo) => (soloLectura ? undefined : () => { abierto = p.id; });
+  const elegir = (i: number) => { indice = i; verTodos = false; };
   async function armar() {
-    if (!gruposCompletos(t) && !(await confirmar('Faltan partidos', `Quedan ${faltan} sin jugar. Los clasificados saldrán de la tabla actual.`, 'Armar la llave igual'))) return;
+    if (faltan && !(await confirmar('Faltan partidos', `Quedan ${faltan} sin jugar. Los clasificados saldrán de la tabla actual.`, 'Armar la llave igual'))) return;
     if (modificar(t.id, x => (x.fase === 'grupos' ? definirClasificados(x) : x))) ir(`/torneo/${t.id}/llave`);
   }
 </script>
+{#snippet fechas(ps: PartidoGrupo[])}
+  {#each [...new Set(ps.map(p => p.jornada))] as n (n)}
+    <div class="pila-s"><h3 class="chico suave">Fecha {n}</h3>{#each ps.filter(p => p.jornada === n) as p (p.id)}<FilaPartido {t} partido={p} abrir={abrir(p)} />{/each}</div>
+  {/each}
+{/snippet}
 {#if !soloLectura && empatados.length}
-  <section class="nota pila-s" style="margin-bottom:24px"><h3>Hay empate total en el primer lugar. ¿Quién es el campeón?</h3>
+  <section class="nota pila-s" style="margin-bottom:24px"><h2>Hay empate total en el primer lugar. ¿Quién es el campeón?</h2>
     <div class="fichas">{#each empatados as id (id)}<button class="boton" type="button" onclick={() => modificar(t.id, x => elegirCampeonLiga(x, id))}>{t.jugadores.find(j => j.id === id)?.nombre}</button>{/each}</div></section>
 {/if}
 {#if t.grupos.length > 1}
-  <div class="opciones" role="group" aria-label="Grupo" style="margin-bottom:16px">
-    {#each t.grupos as x, i (x.id)}<label><input type="radio" name="grupo" checked={x.id === g.id} onchange={() => { indice = i; }} /><span>{x.nombre}</span></label>{/each}
+  <div class="pestanas" role="group" aria-label="Grupo">
+    {#each t.grupos as x, i (x.id)}<label><input type="radio" name="grupo" checked={x.id === g.id} onchange={() => elegir(i)} /><span>{x.nombre}</span></label>{/each}
   </div>
 {/if}
-<div class="lados">
-  <section class="pila fijo">
-    <h2>{t.config.formato === 'liga' ? 'Posiciones' : g.nombre}</h2>
-    <Tabla {t} grupoId={g.id} />
-    {#if !soloLectura && t.config.formato === 'grupos_eliminacion' && t.fase === 'grupos'}
-      <button class={['boton ancho', { primario: faltan === 0 }]} type="button" onclick={armar}>Armar la llave</button>
-      {#if faltan}<p class="suave chico">{avance(t).jugados} de {t.partidosGrupos.length} partidos de grupos jugados.</p>{/if}
-    {/if}
+<div class="zonas">
+  {#if faltanAqui[0] || porArmar}
+    <section class="pila sigue">
+      {#if faltanAqui[0]}<Siguiente {t} partido={faltanAqui[0]} detalle="Fecha {faltanAqui[0].jornada}" abrir={abrir(faltanAqui[0])} />
+      {:else if porArmar && !faltan}<div class="placa pila"><h2>Terminaron los grupos</h2><p>Revisa quiénes pasan y define los cruces.</p><button class="boton claro ancho" type="button" onclick={armar}>Armar la llave</button></div>
+      {:else if otro >= 0}<div class="placa pila"><h2>{g.nombre} terminó</h2><p>{faltan === 1 ? 'Falta 1 partido' : `Faltan ${faltan} partidos`} en otros grupos.</p><button class="boton claro ancho" type="button" onclick={() => elegir(otro)}>Ir al {t.grupos[otro]!.nombre}</button></div>{/if}
+      {#if resto.length}
+        <div class="titular"><h2>Después</h2><span class="chico suave">{resto.length === 1 ? 'Queda 1' : `Quedan ${resto.length}`}</span></div>
+        {@render fechas(verTodos ? resto : resto.slice(0, A_LA_VISTA))}
+        {#if resto.length > A_LA_VISTA}<button class="boton simple" type="button" aria-expanded={verTodos} onclick={() => { verTodos = !verTodos; }}><Icono nombre={verTodos ? 'arriba' : 'abajo'} />{verTodos ? 'Ver menos' : `Ver los ${resto.length} pendientes`}</button>{/if}
+      {/if}
+    </section>
+  {/if}
+  <section class="pila posiciones"><h2>Posiciones</h2><Tabla {t} grupoId={g.id} />
+    {#if porArmar && faltan}<div class="pila-s antes"><p class="chico suave">Faltan {faltan} de {t.partidosGrupos.length} partidos de grupos. También puedes seguir sin jugarlos.</p><button class="boton" type="button" onclick={armar}>Armar la llave</button></div>{/if}
   </section>
-  <section class="pila">
-    {#each jornadas as n (n)}
-      <div class="pila-s"><h3 class="suave">Fecha {n}</h3>
-        {#each partidos.filter(p => p.jornada === n) as p (p.id)}<FilaPartido {t} partido={p} abrir={soloLectura ? undefined : () => { abierto = p.id; }} />{/each}</div>
-    {/each}
-  </section>
+  {#if jugados.length}
+    <section class="pila jugados"><div class="titular"><h2>Jugados</h2><span class="chico suave">{jugados.length} de {jugados.length + faltanAqui.length}</span></div>{@render fechas(jugados)}</section>
+  {/if}
 </div>
 {#if abierto}{#key abierto}<DialogoPartido {t} partidoId={abierto} cerrar={() => { abierto = null; }} />{/key}{/if}
 <style>
-  .lados { display: grid; gap: 32px; } .lados > * { min-width: 0; align-content: start; }
-  @media (min-width: 1024px) { .lados { grid-template-columns: minmax(0,1.15fr) minmax(0,1fr); gap: 40px; align-items: start; } .fijo { position: sticky; top: 96px; } }
+  .pestanas { display: flex; gap: 4px; overflow-x: auto; margin: -16px -16px 16px; padding: 0 12px; border-bottom: 1px solid var(--borde); scrollbar-width: none; } .pestanas::-webkit-scrollbar { display: none; }
+  .pestanas label { position: relative; flex: none; } .pestanas input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
+  .pestanas span { min-height: 48px; padding: 0 10px; display: grid; place-items: center; color: var(--texto-2); border-bottom: 3px solid transparent; }
+  .pestanas input:checked + span { color: var(--primario-texto); font-weight: 600; border-color: var(--primario-texto); } .pestanas input:focus-visible + span { outline: 3px solid var(--foco); outline-offset: -4px; border-radius: 8px; }
+  .zonas { display: grid; gap: 32px; } .zonas > * { min-width: 0; } .sigue > .titular { margin-top: 8px; } .antes { margin-top: 8px; }
+  @media (min-width: 1024px) {
+    .pestanas { margin: -16px 0 28px; padding: 0; } .zonas { grid-template-columns: minmax(0,1fr) minmax(0,1.15fr); grid-template-rows: auto 1fr; gap: 32px 48px; align-items: start; }
+    .sigue, .jugados { grid-column: 1; } .posiciones { grid-column: 2; grid-row: 1 / span 2; position: sticky; top: 100px; }
+  }
 </style>

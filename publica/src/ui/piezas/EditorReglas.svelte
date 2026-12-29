@@ -66,8 +66,5 @@
 </div>
 <style>
   .tres { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
-  .criterio { padding-left: 14px; border: 1px solid var(--borde); border-radius: 12px; }
-  summary { min-height: 48px; display: flex; align-items: center; font-weight: 600; cursor: pointer; color: var(--primario-texto); }
-  summary::before { content: '+'; margin-right: 8px; font-size: 20px; } details[open] summary::before { content: '–'; }
-  summary::-webkit-details-marker { display: none; }
+  .criterio { padding-left: 14px; background: var(--tarjeta); border-radius: 12px; }
 </style>

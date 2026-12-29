@@ -116,6 +116,9 @@ components:
 
 # Design System: Copa Panas
 
+> Este documento describe la app actual (raíz del repositorio). La versión pública
+> parte de esta identidad con cambios aprobados en la spec 015: ver `publica/DESIGN.md`.
+
 ## Overview
 
 **Creative North Star: "El Marcador de Cancha"**

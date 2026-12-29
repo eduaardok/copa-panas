@@ -2,7 +2,7 @@ import { describe, expect, test } from 'vitest';
 import * as T from '../src/datos/torneo';
 import { leerPlantilla, leerTorneo, LIMITES, revisar, type Config, type Torneo } from '../src/datos/esquema';
 import { combinarPlantillas, PLANTILLAS_INCLUIDAS } from '../src/datos/plantillas';
-import { contraste, FONDOS, textoSobre, variablesDeEstilo } from '../src/datos/colores';
+import { contraste, FONDOS, PALETAS, textoSobre, variablesDeEstilo } from '../src/datos/colores';
 import { crearAlmacen } from '../src/datos/almacen';
 import { convertirV1, esDeV1 } from '../src/datos/importar-v1';
 
@@ -122,7 +122,8 @@ test('cualquier color conserva la legibilidad (spec 011, SC-002)', () => {
     expect(contraste(textoSobre(estilo.primario), estilo.primario)).toBeGreaterThanOrEqual(4.5);
     for (const tema of ['oscuro', 'claro'] as const) {
       const v = variablesDeEstilo(estilo, tema);
-      for (const f of FONDOS[tema]) for (const k of ['--primario-texto', '--acento-texto']) expect(contraste(v[k]!, f)).toBeGreaterThanOrEqual(4.5);
+      for (const f of FONDOS[tema]) expect(contraste(v['--primario-texto']!, f)).toBeGreaterThanOrEqual(4.5);
+      expect(contraste(v['--sobre-acento']!, v['--acento']!)).toBeGreaterThanOrEqual(4.5);
     }
   }
 });
@@ -177,4 +178,22 @@ test('importa torneos de la app anterior', () => {
   const p = t.partidosEliminacion[0]!;
   expect(T.anotarEliminacion(t, p.id, { golesLocal: 2, golesVisitante: 0 }, null).torneo.campeon).toBe('id_a');
   expect(revisar(() => leerTorneo(convertirV1({ ...v1, fase: 'otra' }))).ok).toBe(false);
+});
+
+describe('rediseño (spec 015)', () => {
+  test('la tabla marca a los mismos que arma la llave', () => {
+    for (let n = 4; n <= 32; n += 3) {
+      const t = jugarGrupos(nuevo(n, { formato: 'grupos_eliminacion' }));
+      const antes = T.clasificarian(t);
+      expect(antes.length).toBeGreaterThanOrEqual(2);
+      const armado = T.definirClasificados(t);
+      expect(armado.clasificados).toEqual(antes);
+      // Lo que elige el organizador se respeta al volver a los grupos
+      const cambiado = T.alternarClasificado(armado, antes[0]!);
+      if (cambiado.clasificados.length >= 2) expect(T.clasificarian(T.volverAGrupos(cambiado))).toEqual(cambiado.clasificados);
+    }
+  });
+  test('las paletas listas tienen texto blanco legible', () => {
+    for (const p of PALETAS) expect(contraste('#ffffff', p.colores.primario)).toBeGreaterThanOrEqual(4.5);
+  });
 });

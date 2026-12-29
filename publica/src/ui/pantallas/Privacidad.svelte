@@ -1,5 +1,5 @@
 <article class="pila angosto">
-  <h1>Privacidad</h1>
+  <h1 class="marcador">Privacidad</h1>
   <p>Copa Panas es gratis, no pide cuenta y no usa publicidad ni herramientas de seguimiento.</p>
   <h2>Lo que queda en tu dispositivo</h2>
   <p>Tus torneos, plantillas y nombres de jugadores se guardan en este navegador. Si borras sus datos, se pierden. Puedes exportar cada torneo a un archivo.</p>

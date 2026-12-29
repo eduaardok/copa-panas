@@ -1,10 +1,10 @@
 <script lang="ts">
   import { onMount, tick } from 'svelte';
-  import { variablesDeEstilo, type Tema } from '../datos/colores';
+  import { textoSobre, variablesDeEstilo, type Tema } from '../datos/colores';
   import type { Estilo } from '../datos/esquema';
   import { PLANTILLAS_INCLUIDAS } from '../datos/plantillas';
   import { usaCuadro, usaGrupos } from '../datos/torneo';
-  import { aviso, buscar, datos, iniciar, pregunta, sincronizarTorneo } from './estado.svelte';
+  import { aviso, buscar, datos, iniciar, pregunta, quitarAviso, sincronizarTorneo } from './estado.svelte';
   import { ruta } from './ruta.svelte';
   import Campeon from './piezas/Campeon.svelte';
   import Dialogo from './piezas/Dialogo.svelte';
@@ -45,7 +45,7 @@
     const raiz = document.documentElement;
     raiz.dataset.tema = tema;
     for (const [k, v] of Object.entries(variablesDeEstilo(estilo, tema))) raiz.style.setProperty(k, v);
-    document.querySelector('meta[name=theme-color]')?.setAttribute('content', tema === 'oscuro' ? '#07090f' : '#f0f4fa');
+    document.querySelector('meta[name=theme-color]')?.setAttribute('content', estilo.primario);
   });
 
   // ── Título y foco al cambiar de pantalla ──
@@ -56,7 +56,12 @@
     if (primera) { primera = false; return; }
     void tick().then(() => principal.focus({ preventScroll: true }));
   });
-  $effect(() => { document.title = t?.nombre ? `${t.nombre} · Copa Panas` : 'Copa Panas'; });
+  const TITULOS: Record<string, string> = { nuevo: 'Nuevo torneo', plantillas: 'Plantillas', plantilla: 'Editar plantilla', ajustes: 'Ajustes', privacidad: 'Privacidad', ver: 'Seguir torneo', editar: 'Abrir torneo' };
+  const VISTAS: Record<string, string> = { grupos: 'Partidos', llave: 'Llave', ajustes: 'Ajustes' };
+  $effect(() => {
+    const donde = t ? [t.fase === 'preparacion' ? 'Preparar' : VISTAS[vista], t.nombre || 'Sin nombre'] : [TITULOS[pantalla] ?? 'Mis torneos'];
+    document.title = [...donde, 'Copa Panas'].join(' · ');
+  });
 
   // ── Torneo compartido abierto: se consulta cada 15 s mientras se ve ──
   const idCompartido = $derived(registro?.nube ? registro.torneo.id : null);
@@ -97,7 +102,7 @@
   const enlaces = $derived.by((): Enlace[] => {
     if (pantalla === 'ver' || pantalla === 'editar' || t?.fase === 'preparacion') return [];
     if (t) return [
-      ...(usaGrupos(t.config) ? [{ a: `/torneo/${t.id}/grupos`, texto: t.config.formato === 'liga' ? 'Liga' : 'Grupos', icono: 'tabla' as const, activo: vista === 'grupos' }] : []),
+      ...(usaGrupos(t.config) ? [{ a: `/torneo/${t.id}/grupos`, texto: 'Partidos', icono: 'cancha' as const, activo: vista === 'grupos' }] : []),
       ...(usaCuadro(t.config) ? [{ a: `/torneo/${t.id}/llave`, texto: 'Llave', icono: 'llave' as const, activo: vista === 'llave' }] : []),
       { a: `/torneo/${t.id}/ajustes`, texto: 'Ajustes', icono: 'ajustes', activo: vista === 'ajustes' }
     ];
@@ -107,7 +112,7 @@
       { a: '/ajustes', texto: 'Ajustes', icono: 'ajustes', activo: ['ajustes', 'privacidad'].includes(pantalla) }
     ];
   });
-  const marca = $derived(`/marca/copa-panas-${tema === 'oscuro' ? 'dark' : 'light'}.webp`);
+  const marca = $derived(`/marca/copa-panas-${textoSobre(estilo.primario) === '#ffffff' ? 'dark' : 'light'}.webp`);
 </script>
 {#snippet navegacion()}
   {#if enlaces.length}<nav class="barra" aria-label="Principal">{#each enlaces as e (e.a)}<a href="#{e.a}" aria-current={e.activo ? 'page' : undefined}><Icono nombre={e.icono} />{e.texto}</a>{/each}</nav>{/if}
@@ -117,7 +122,7 @@
     <a class="boton icono simple" href="#/" aria-label="Volver a mis torneos"><Icono nombre="atras" /></a>
     {#if t.estilo.logo}<img class="logo" src={t.estilo.logo} alt="" />{/if}
     <strong class="marcador corta titulo">{t.nombre || 'Sin nombre'}</strong>
-  {:else}<a href="#/" aria-label="Copa Panas, ir al inicio"><img class="marca" src={marca} alt="Copa Panas" width="69" height="36" /></a>{/if}
+  {:else}<a class="casa" href="#/" aria-label="Copa Panas, ir al inicio"><img class="marca" src={marca} alt="Copa Panas" width="69" height="36" /></a>{/if}
   <div class="nav-ancha">{@render navegacion()}</div>
 </div></header>
 <main bind:this={principal} tabindex="-1">
@@ -127,12 +132,12 @@
         {#if t.fase === 'preparacion'}<h1 class="oculto-visual">Preparar torneo</h1><Preparacion {t} />
         {:else}
           <h1 class="oculto-visual">{t.nombre}</h1>
-          {#if vista !== 'ajustes'}<Campeon {t} />{/if}
+          {#if vista === (usaCuadro(t.config) ? 'llave' : 'grupos')}<Campeon {t} />{/if}
           {#if vista === 'grupos'}<Grupos {t} />{:else if vista === 'llave'}<Llave {t} />{:else}<AjustesTorneo r={registro} />{/if}
         {/if}
       {/key}
     {:else}<div class="pila angosto"><h1>Ese torneo no está aquí</h1><p>Puede que se haya borrado o que esté en otro dispositivo.</p><a class="boton primario" href="#/">Ir a mis torneos</a></div>{/if}
-  {:else if pantalla === 'nuevo'}<div class="pila"><h1>Nuevo torneo</h1><ElegirPlantilla /></div>
+  {:else if pantalla === 'nuevo'}<div class="pila"><h1 class="marcador">Nuevo torneo</h1><ElegirPlantilla /></div>
   {:else if pantalla === 'plantillas'}<Plantillas />
   {:else if plantilla}{#key plantilla.id}<EditarPlantilla {plantilla} />{/key}
   {:else if pantalla === 'ajustes'}<Ajustes />
@@ -153,15 +158,15 @@
     <Dialogo titulo={q.titulo} cerrar={() => q.responder(null)}>
       <div class="pila"><p>{q.mensaje}</p>
         {#if q.lista?.length}<ul class="afectados">{#each q.lista as x}<li>{x}</li>{/each}</ul>{/if}
-        <div class="pila-s">{#each q.opciones as o (o.valor)}<button class="boton ancho {o.clase ?? ''}" type="button" onclick={() => q.responder(o.valor)}>{o.texto}</button>{/each}
+        <div class="pila-s">{#each q.opciones as o (o.valor)}<button class="boton ancho {o.clase ?? ''}" type="button" onclick={() => q.responder(o.valor)}>{#if o.icono}<Icono nombre={o.icono} tam={20} />{/if}{o.texto}</button>{/each}
           <button class="boton simple ancho" type="button" data-foco onclick={() => q.responder(null)}>{q.cancelar ?? 'Cancelar'}</button></div></div>
     </Dialogo>
   {/key}
 {/if}
-<div aria-live="polite">{#if aviso.actual}{#key aviso.actual.id}<div class="toast {aviso.actual.tipo}">{aviso.actual.texto}</div>{/key}{/if}</div>
+<div aria-live="polite">{#if aviso.actual}{#key aviso.actual.id}<div class="toast {aviso.actual.tipo}">{#if aviso.actual.tipo === 'bien'}<Icono nombre="bien" tam={20} trazo={3} />{/if}<span>{aviso.actual.texto}</span>{#if aviso.actual.accion}{const a = $derived(aviso.actual.accion)}<button type="button" onclick={() => { const { hacer } = a; quitarAviso(); hacer(); }}>{a.texto}</button>{/if}</div>{/key}{/if}</div>
 <style>
-  .titulo { font-size: 24px; min-width: 0; } .nav-ancha { display: none; }
-  .afectados { padding: 12px 16px; border-radius: 12px; background: var(--velo); max-height: 32vh; overflow-y: auto; line-height: 1.8; }
+  .titulo { font-size: var(--t-nombre); min-width: 0; padding-top: 3px; } .nav-ancha { display: none; }
+  .afectados { padding: 12px 16px; border-radius: 12px; background: var(--elevado); max-height: 32vh; overflow-y: auto; line-height: 1.8; }
   .version { position: fixed; z-index: 30; left: 16px; right: 16px; bottom: calc(84px + env(safe-area-inset-bottom, 0px)); display: grid; gap: 12px; background: var(--elevado); }
   @media (min-width: 1024px) { .nav-ancha { display: block; margin-left: auto; } .nav-angosta { display: none; } .version { left: auto; right: 24px; bottom: 24px; width: 360px; } }
 </style>

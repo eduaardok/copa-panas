@@ -70,10 +70,23 @@ organizador, en cancha, sin conexión a un servidor propio:
 
 ---
 
-## Versión pública
+## Dos versiones en este repositorio
 
-La versión nueva, con varios torneos, plantillas, liga y enlaces para compartir, está en
-[`publica/`](publica/README.md). Todavía no está publicada.
+| | App actual | Versión pública |
+|---|---|---|
+| Dónde está | Raíz del repositorio | [`publica/`](publica/README.md) |
+| Estado | En línea en [GitHub Pages](https://eduaardok.github.io/copa-panas/) | Lista para desplegar, todavía sin publicar |
+| Torneos | Uno a la vez | Varios por dispositivo |
+| Formatos | Grupos y eliminación | Grupos y eliminación, liga o solo eliminación |
+| Personalización | Mundial o Champions | Plantillas, equipos, colores, logo, puntaje y desempates |
+| Compartir | Archivo JSON | Enlace para seguir y enlace secreto para editar |
+| Tecnología | HTML, CSS y JavaScript sin compilar | Svelte 5, TypeScript, Vite y Cloudflare Workers |
+
+La app actual solo recibe correcciones. Lo nuevo va en la versión pública, que puede
+importar los torneos exportados desde la actual. Cómo desplegarla:
+[`publica/README.md`](publica/README.md#desplegar-por-primera-vez).
+
+El resto de este documento describe la **app actual**.
 
 ## Stack
 
@@ -124,13 +137,14 @@ ahí podés instalarla como app y seguir usándola sin internet.
 
 ## Compartir el torneo
 
-Como no hay servidor, para que otros vean el torneo en tiempo real:
+Como no hay servidor, para que otra persona vea el torneo se le envía una copia:
 
 1. Ve a **Config → Exportar JSON**
 2. Manda el archivo por WhatsApp
 3. La otra persona abre la app, toca **Cargar torneo desde JSON** en la
    pantalla de inicio
-4. Ve el torneo completo con todos los resultados
+4. Ve el torneo con los resultados hasta ese momento. Para ver los siguientes hay que
+   enviarle otro archivo
 
 ---
 
@@ -167,11 +181,17 @@ copa-panas/
 ├── styles.css           — estilos custom, animaciones, tema oscuro/claro
 ├── motor.js              — motor de torneo puro: calendario, posiciones, bracket
 ├── competiciones.js      — configuración por competición (pools, paletas, textos)
+├── validacion.js         — revisión de archivos importados y datos guardados
 ├── app.js                — orquestación de UI, estado y persistencia
 ├── sw.js                 — service worker: precache y uso offline
 ├── manifest.json         — metadata PWA (instalable, íconos, tema)
-└── assets/branding/      — favicons, íconos PWA y wordmark
+├── assets/branding/      — favicons, íconos PWA y wordmark
+├── tests/                — pruebas del motor, la validación y el service worker
+├── specs/                — especificaciones de las dos versiones
+└── publica/              — versión pública (proyecto aparte)
 ```
+
+Las pruebas usan Node, pero la app no lo necesita: `node --test tests/*.test.mjs`
 
 `motor.js` no importa ni referencia nada de una competición específica —
 ninguna función del motor sabe si está corriendo un Mundial o una Champions.
@@ -187,7 +207,8 @@ nace como un spec en [`specs/`](./specs) (objetivo, requisitos, plan técnico,
 tareas) antes de escribirse una línea de código, y se valida contra
 [`.specify/memory/constitution.md`](./.specify/memory/constitution.md) — las
 reglas de arquitectura no negociables del proyecto (motor desacoplado del
-tema, sin backend, un torneo activo a la vez, entre otras).
+tema, integridad de los torneos, datos locales primero, entre otras).
+El orden de trabajo está en la [hoja de ruta](./specs/hoja-de-ruta.md).
 
 ---
 

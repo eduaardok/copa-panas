@@ -4,7 +4,7 @@
   import Opciones from '../piezas/Opciones.svelte';
 </script>
 <div class="pila angosto" style="gap:32px">
-  <h1>Ajustes</h1>
+  <h1 class="marcador">Ajustes</h1>
   <Opciones titulo="Tema" valor={datos.ajustes.tema} cambiar={cambiarTema} opciones={[{ valor: 'sistema', texto: 'Como el dispositivo' }, { valor: 'oscuro', texto: 'Oscuro' }, { valor: 'claro', texto: 'Claro' }]} />
   <section class="pila"><h2>Jugadores guardados</h2>
     {#if datos.conocidos.length}<p class="suave chico">Solo están en este dispositivo. Toca un nombre para olvidarlo.</p>

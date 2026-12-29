@@ -151,14 +151,17 @@ export function prepararCruces(t: Torneo, clasificados: string[]): Torneo {
   return { ...t, clasificados, borradorCruces: clasificados.length >= 2 ? motor.proponerCruces(clasificados) : [] };
 }
 
+/** Quiénes pasarían con la tabla actual. La usan la llave y la marca en las posiciones. */
+export function clasificarian(t: Torneo): string[] {
+  const orden = general(t).map(s => s.id);
+  return t.clasificados.length >= 2 ? orden.filter(id => t.clasificados.includes(id)) : orden.slice(0, sugerirClasificados(t));
+}
+
 /** Cierra los grupos, o vuelve atrás desde la eliminación, y propone los cruces. */
 export function definirClasificados(t: Torneo): Torneo {
-  const previos = t.clasificados;
   const limpio: Torneo = { ...t, fase: 'clasificados', cruces: [], partidosEliminacion: [], campeon: null };
-  if (t.config.formato === 'eliminacion') return prepararCruces(limpio, previos);
-  const orden = general(t).map(s => s.id);
-  const elegidos = previos.length >= 2 ? orden.filter(id => previos.includes(id)) : orden.slice(0, sugerirClasificados(t));
-  return prepararCruces(limpio, elegidos);
+  if (t.config.formato === 'eliminacion') return prepararCruces(limpio, t.clasificados);
+  return prepararCruces(limpio, clasificarian(t));
 }
 
 export function alternarClasificado(t: Torneo, jugadorId: string): Torneo {
