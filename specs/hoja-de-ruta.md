@@ -1,6 +1,6 @@
 # Hoja de ruta de specs
 
-**Estado**: 008 a 013 y 015 implementadas en local. La 014 espera el despliegue del responsable.
+**Estado**: 008 a 013 y 015 implementadas en local. La 014 está desplegada en prueba; faltan los teléfonos reales y el aviso en la app actual.
 
 | Orden | Spec | Resultado para el usuario | Depende de |
 |---|---|---|---|

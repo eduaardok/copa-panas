@@ -4,6 +4,8 @@ App para organizar torneos entre amigos: varios torneos por dispositivo, plantil
 
 Usa Svelte 5, TypeScript y Vite. La nube (Cloudflare Workers y D1) solo interviene al compartir un torneo.
 
+En prueba en https://copa-panas.edok.workers.dev
+
 ## Desarrollo
 
 Requiere Node 22 o posterior. Todos los comandos se ejecutan dentro de `publica/`.
@@ -17,6 +19,8 @@ npm run check    # tipos
 ```
 
 ## Desplegar por primera vez
+
+Ya está hecho para la dirección de arriba: para publicar cambios, ver [Actualizar](#actualizar). Estos pasos sirven para montarla en otra cuenta.
 
 Requiere una cuenta de Cloudflare. El plan gratuito alcanza para empezar.
 
@@ -33,7 +37,7 @@ Requiere una cuenta de Cloudflare. El plan gratuito alcanza para empezar.
    npx wrangler d1 create copa-panas
    ```
 
-   Si pregunta si agrega la configuración, responder que no. Copiar el `database_id` que muestra y ponerlo en `wrangler.jsonc`, en lugar de los ceros. No es un dato secreto y va en el repositorio.
+   Si pregunta si agrega la configuración, responder que no. Copiar el `database_id` que muestra y ponerlo en `wrangler.jsonc`, en lugar del que está. No es un dato secreto y va en el repositorio.
 
 3. Crear las tablas:
 

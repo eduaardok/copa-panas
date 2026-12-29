@@ -75,7 +75,7 @@ organizador, en cancha, sin conexión a un servidor propio:
 | | App actual | Versión pública |
 |---|---|---|
 | Dónde está | Raíz del repositorio | [`publica/`](publica/README.md) |
-| Estado | En línea en [GitHub Pages](https://eduaardok.github.io/copa-panas/) | Lista para desplegar, todavía sin publicar |
+| Estado | En línea en [GitHub Pages](https://eduaardok.github.io/copa-panas/) | En prueba en [Cloudflare](https://copa-panas.edok.workers.dev) |
 | Torneos | Uno a la vez | Varios por dispositivo |
 | Formatos | Grupos y eliminación | Grupos y eliminación, liga o solo eliminación |
 | Personalización | Mundial o Champions | Plantillas, equipos, colores, logo, puntaje y desempates |
@@ -83,8 +83,8 @@ organizador, en cancha, sin conexión a un servidor propio:
 | Tecnología | HTML, CSS y JavaScript sin compilar | Svelte 5, TypeScript, Vite y Cloudflare Workers |
 
 La app actual solo recibe correcciones. Lo nuevo va en la versión pública, que puede
-importar los torneos exportados desde la actual. Cómo desplegarla:
-[`publica/README.md`](publica/README.md#desplegar-por-primera-vez).
+importar los torneos exportados desde la actual. Cómo actualizarla:
+[`publica/README.md`](publica/README.md#actualizar).
 
 El resto de este documento describe la **app actual**.
 
