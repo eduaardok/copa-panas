@@ -22,8 +22,8 @@ uso completo sin conexión una vez cargada.
 ![localStorage](https://img.shields.io/badge/Storage-localStorage-0052c8?style=for-the-badge&logo=databricks&logoColor=white)
 ![Spec Driven](https://img.shields.io/badge/Dev-Spec--Driven-00a64e?style=for-the-badge&logo=githubactions&logoColor=white)
 
-[Ver demo en vivo](https://eduaardok.github.io/mundialito-web/) &nbsp;·&nbsp;
-[Reportar un bug](https://github.com/eduaardok/mundialito-web/issues)
+[Ver demo en vivo](https://eduaardok.github.io/copa-panas/) &nbsp;·&nbsp;
+[Reportar un bug](https://github.com/eduaardok/copa-panas/issues)
 
 </div>
 
@@ -92,15 +92,15 @@ sirve el repo como archivos estáticos.
 ### Opción A — Abrir directo
 
 ```bash
-git clone https://github.com/eduaardok/mundialito-web.git
-cd mundialito-web
+git clone https://github.com/eduaardok/copa-panas.git
+cd copa-panas
 # Abre index.html en tu navegador
 ```
 
 ### Opción B — GitHub Pages
 
 ```
-https://eduaardok.github.io/mundialito-web/
+https://eduaardok.github.io/copa-panas/
 ```
 
 Funciona igual desde el celular — Chrome para Android y Safari para iOS 15+ —
@@ -157,7 +157,7 @@ estos valores.
 ## Arquitectura
 
 ```
-mundialito-web/
+copa-panas/
 ├── index.html          — estructura HTML, CDN links, registro del service worker
 ├── styles.css           — estilos custom, animaciones, tema oscuro/claro
 ├── motor.js              — motor de torneo puro: calendario, posiciones, bracket

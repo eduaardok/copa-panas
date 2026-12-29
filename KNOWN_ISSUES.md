@@ -37,30 +37,17 @@ manualmente contra `DESIGN.md` antes de asumir que esta excepción lo cubre.**
 `design-system-color`), acotar esta excepción a los ~12 valores de color específicos del Shadow
 Vocabulary documentados en `DESIGN.md`, en vez de mantener el wildcard de archivo completo.
 
-## Service worker: una versión nueva puede tardar en activarse en una PWA instalada
+## Resuelto en la spec 008
 
-**Dónde**: `sw.js` (raíz del repo, agregado en la spec `007-cierre-pendientes-v2`), eventos
-`install`/`activate` — deliberadamente sin `self.skipWaiting()` ni `clients.claim()`.
+- **Una versión nueva podía tardar días en activarse**: la app ahora avisa y permite actualizar cuando
+  la persona quiera. Además, `CACHE_NAME` incluye una huella del contenido (`node tests/huella.mjs`)
+  y una prueba falla si se olvida actualizarla.
 
-**Síntoma**: cuando se publica una versión nueva de `sw.js`, el navegador la instala y la deja en
-estado `waiting` hasta que se cierran **todas** las pestañas/ventanas controladas por la versión
-anterior. En una PWA instalada en el celular, la app casi nunca se cierra del todo (queda en
-segundo plano en vez de cerrarse), así que ese `waiting` puede durar mucho tiempo — el organizador
-puede seguir viendo la versión vieja de la app durante varios días después de un deploy, sin
-ningún aviso de que hay una versión nueva disponible.
+## Asignación manual de grupos en pantallas táctiles
 
-**Por qué no se corrige ahora**: es la contrapartida deliberada de la decisión central del service
-worker (ver `specs/007-cierre-pendientes-v2/contracts/service-worker-contract.md` § 4-5, D-SW-5 en
-`research.md`): usar `skipWaiting()`/`clients.claim()` activaría la versión nueva mientras un
-organizador tiene el torneo abierto en una pestaña en medio de un partido, recargando o
-reemplazando el service worker que sirve esa sesión en curso — un riesgo mucho peor que mostrar una
-versión vieja por unos días. Se prioriza no interrumpir un torneo en vivo por sobre la
-propagación rápida de actualizaciones.
+**Dónde**: `configurarDragDrop` en `app.js`.
 
-**Fix sugerido (no implementado)**: agregar un mecanismo de aviso ("hay una versión nueva
-disponible, tocá para actualizar") que detecte `registration.waiting` y ofrezca una recarga
-**voluntaria** del usuario (nunca automática) — típicamente escuchando el evento `updatefound` y
-exponiendo un botón/toast que llame a `registration.waiting.postMessage({type:'SKIP_WAITING'})`
-más un listener de `self.addEventListener('message', ...)` en `sw.js` que recién ahí llame a
-`self.skipWaiting()`. Explícitamente fuera de alcance de la spec `007-cierre-pendientes-v2`, junto
-con sincronización en background.
+**Síntoma**: el reparto manual usa arrastrar y soltar nativo. No se comprobó en iPhone y no se puede
+usar con teclado. El sorteo no tiene este problema.
+
+**Por qué no se corrige ahora**: queda fuera de la spec 008. La versión pública usa selectores.

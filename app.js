@@ -1,8 +1,9 @@
 /* ============================================================
    COPA PANAS — app.js
    UI, estado, router y persistencia. Consume motor.js
-   (cálculo puro) y competiciones.js (configuración por
-   competición) — no contiene lógica de cálculo propia.
+   (cálculo puro), validacion.js (datos no confiables) y
+   competiciones.js (configuración por competición) — no
+   contiene lógica de cálculo propia.
    Persistencia: localStorage (clave "torneo_data")
 ============================================================ */
 
@@ -56,38 +57,57 @@ function crearEstadoVacio() {
   };
 }
 
-// ── Migración de esquema previo (sin version, ver research.md §3) ──
-
-function migrarEstado(datos) {
-  if (datos && datos.version === undefined) {
-    datos.competicion = 'mundial';
-    datos.configFormato = { grupos: 'unico', eliminacion: 'unico', penales: true };
-    datos.version = VERSION_ESQUEMA;
-  }
-  return datos;
-}
-
 // ── Persistencia ─────────────────────────────────────────────
 
+// true mientras haya datos guardados que no se pudieron leer: nada los pisa
+// hasta que la persona decida qué hacer con ellos (FR-017).
+let _datosIlegibles = false;
+
+/** @returns {boolean} false si el cambio NO quedó guardado. */
 function guardar() {
+  if (_datosIlegibles) return false;
+  if (!estado.competicion) return true; // sin torneo todavía no hay nada que guardar
   try {
     localStorage.setItem(CLAVE_LS, JSON.stringify(estado));
+    return true;
   } catch (e) {
-    mostrarToast('Error al guardar (localStorage lleno)', 'error');
+    mostrarToast('El cambio no se guardó: falta espacio. Exporta el torneo.', 'error');
+    return false;
   }
 }
 
+function opcionesValidacion() {
+  return { competiciones: Object.keys(COMPETICIONES), competicionAntigua: 'mundial', version: VERSION_ESQUEMA };
+}
+
+/** Reemplaza el torneo en memoria por uno ya validado y limpia el estado de la interfaz. */
+function adoptarTorneo(torneo) {
+  estado = torneo;
+  if (estado.partidos_eliminacion.length > 0) {
+    // Los torneos antiguos solo guardaban los cruces de la primera ronda
+    estado.cruces = completarCruces(estado.cruces, estado.partidos_eliminacion);
+  }
+  _seleccionados = new Set();
+  grupoActivo = 0;
+  rondaActiva = Math.max(0, ...estado.cruces.map(c => c.ronda));
+  ocultarArmadoCruces();
+}
+
+/** @returns {'vacio'|'ok'|'ilegible'} */
 function cargar() {
+  let raw = null;
   try {
-    const raw = localStorage.getItem(CLAVE_LS);
-    if (!raw) return false;
-    const datos = migrarEstado(JSON.parse(raw));
-    // Fusionar con estructura vacía para compatibilidad
-    estado = Object.assign(crearEstadoVacio(), datos);
-    estado.meta = Object.assign({ nombre: '', logo: '', tema: 'dark' }, datos.meta);
-    return true;
+    raw = localStorage.getItem(CLAVE_LS);
+    if (!raw) return 'vacio';
+    const datos = JSON.parse(raw);
+    // Guardado sin competición elegida: no hay torneo que perder
+    if (datos && datos.competicion === null && Array.isArray(datos.jugadores) && datos.jugadores.length === 0) return 'vacio';
+    const revision = validarTorneo(datos, opcionesValidacion());
+    if (!revision.ok) return 'ilegible';
+    adoptarTorneo(revision.torneo);
+    return 'ok';
   } catch (e) {
-    return false;
+    return raw ? 'ilegible' : 'vacio';
   }
 }
 
@@ -95,6 +115,7 @@ function limpiarStorage() {
   try {
     localStorage.removeItem(CLAVE_LS);
   } catch (e) { /* ignorar */ }
+  _datosIlegibles = false;
   estado = crearEstadoVacio();
 }
 
@@ -362,6 +383,11 @@ function mostrarToast(msg, tipo = 'info') {
   _toastTimer = setTimeout(() => { el.className = 'toast hidden'; }, 3000);
 }
 
+/** Confirma una acción solo si quedó guardada; si no, se mantiene el aviso de guardar(). */
+function avisarSiGuardado(guardado, msg) {
+  if (guardado) mostrarToast(msg, 'success');
+}
+
 // ── Tema ─────────────────────────────────────────────────────
 
 function aplicarTema(tema) {
@@ -446,17 +472,35 @@ function actualizarHeader() {
 
 function irAFaseCorrecta() {
   // Con torneo activo, la pantalla de selección de competición nunca es
-  // alcanzable (D1/FR-002) — este switch solo se invoca cuando hayDatos===true.
+  // alcanzable (D1/FR-002) — este switch solo se invoca con un torneo cargado.
+  // Cada pantalla se vuelve a dibujar con lo ya confirmado (spec 008, FR-020).
   switch (estado.fase) {
-    case 'setup':      mostrarPantalla('setup'); break;
-    case 'equipos':    mostrarPantalla('equipos'); break;
-    case 'grupos_config': mostrarPantalla('grupos-config'); break;
-    case 'fase_grupos': mostrarPantalla('dashboard'); renderizarDashboard(); break;
-    case 'clasificados': mostrarPantalla('clasificados'); renderizarClasificados(); break;
-    case 'eliminacion': mostrarPantalla('dashboard'); renderizarDashboard(); break;
-    case 'finalizado':  mostrarPantalla('dashboard'); renderizarDashboard(); break;
-    default:           mostrarPantalla('setup'); break;
+    case 'equipos':       inicializarEquipos(); mostrarPantalla('equipos'); break;
+    case 'grupos_config': inicializarGruposConfig(); mostrarPantalla('grupos-config'); break;
+    case 'clasificados':  mostrarPantalla('clasificados'); renderizarClasificados(); break;
+    case 'fase_grupos':
+    case 'eliminacion':
+    case 'finalizado':    mostrarPantalla('dashboard'); renderizarDashboard(); break;
+    default:              mostrarPantalla('setup'); inicializarSetup(); break;
   }
+  avisarCuadroIncoherente();
+}
+
+/**
+ * Torneos jugados con versiones anteriores pueden haber perdido a un jugador o
+ * tener un campeón que no corresponde. Se avisa una vez y no se toca nada solo.
+ */
+function avisarCuadroIncoherente() {
+  if (!['eliminacion', 'finalizado'].includes(estado.fase) || estado.meta.avisoCuadro) return;
+  if (!cuadroIncoherente(estado.cruces, estado.partidos_eliminacion, estado.campeon, estado.configFormato)) return;
+  const marcarAvisado = () => { estado.meta.avisoCuadro = true; guardar(); };
+  mostrarOpciones({
+    titulo: 'REVISA LA ELIMINACIÓN',
+    mensaje: 'Una versión anterior de la app dejó cruces que no coinciden con los resultados. Puedes dejar el torneo como está o volver a definir los clasificados, lo que borra la eliminación.',
+    opciones: [{ texto: 'Volver a definir clasificados', clase: 'btn-danger', accion: () => { marcarAvisado(); volverADefinirClasificados(); } }],
+    cancelar: 'Dejar como está',
+    alCancelar: marcarAvisado
+  });
 }
 
 // ── PANTALLA -1 — SELECCIÓN DE COMPETICIÓN (D1/FR-001) ───────
@@ -483,7 +527,9 @@ function inicializarSeleccionCompeticion() {
 function elegirCompeticion(competicionId) {
   const comp = COMPETICIONES[competicionId];
   if (!comp) return;
+  const { tema } = estado.meta;
   estado = crearEstadoVacio();
+  estado.meta.tema = tema;
   estado.competicion = competicionId;
   estado.configFormato = { ...comp.formatoDefault };
   aplicarPaletaCompeticion(competicionId);
@@ -497,17 +543,95 @@ function elegirCompeticion(competicionId) {
 // disparar la salida simétrica (fadeOut/slideDown) y recién después de
 // esos 180ms aplica .hidden — evita el salto instantáneo que tenían
 // antes todos los cierres de modal.
+const _cierresModal = {};
+
 function cerrarModalConAnimacion(overlayId) {
   const overlay = document.getElementById(overlayId);
   if (!overlay || overlay.classList.contains('hidden')) return;
   const box = overlay.querySelector('.modal-box');
   overlay.classList.add('closing');
   if (box) box.classList.add('closing');
-  setTimeout(() => {
+  clearTimeout(_cierresModal[overlayId]);
+  _cierresModal[overlayId] = setTimeout(() => {
     overlay.classList.add('hidden');
     overlay.classList.remove('closing');
     if (box) box.classList.remove('closing');
   }, 180);
+}
+
+/** Muestra un modal aunque todavía se esté cerrando. */
+function abrirModal(overlayId) {
+  const overlay = document.getElementById(overlayId);
+  clearTimeout(_cierresModal[overlayId]);
+  overlay.classList.remove('hidden', 'closing');
+  overlay.querySelector('.modal-box')?.classList.remove('closing');
+}
+
+// ── Modal de opciones (spec 008) ──────────────────────────────
+// Para decisiones que afectan datos: explica, lista lo afectado y ofrece una o
+// más acciones. Escape, el fondo y el botón de cancelar no cambian nada.
+let _opcionesActivas = null;
+
+/**
+ * @param {{titulo:string, mensaje:string, lista?:string[], cancelar?:string|null, alCancelar?:Function,
+ *   opciones:{texto:string, clase:string, accion:Function, mantenerAbierto?:boolean}[]}} config
+ *   `cancelar: null` obliga a elegir una de las opciones.
+ */
+function mostrarOpciones(config) {
+  const { titulo, mensaje, lista = [], opciones, cancelar = 'Cancelar', alCancelar } = config;
+  const focoPrevio = _opcionesActivas ? _opcionesActivas.focoPrevio : document.activeElement;
+  _opcionesActivas = { cancelable: cancelar !== null, alCancelar, focoPrevio };
+
+  document.getElementById('modal-opciones-titulo').textContent = titulo;
+  document.getElementById('modal-opciones-msg').textContent = mensaje;
+  const ul = document.getElementById('modal-opciones-lista');
+  ul.innerHTML = lista.map(t => `<li>${escHtml(t)}</li>`).join('');
+  ul.classList.toggle('hidden', lista.length === 0);
+
+  const acciones = document.getElementById('modal-opciones-acciones');
+  acciones.innerHTML = '';
+  const agregar = (texto, clase, alPulsar) => {
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = `${clase} w-full`;
+    btn.textContent = texto;
+    btn.addEventListener('click', alPulsar);
+    acciones.appendChild(btn);
+  };
+  opciones.forEach(o => agregar(o.texto, o.clase, () => {
+    if (!o.mantenerAbierto) cerrarOpciones();
+    o.accion();
+  }));
+  if (cancelar !== null) agregar(cancelar, 'btn-secondary', cancelarOpciones);
+
+  document.getElementById('toast').className = 'toast hidden'; // un aviso previo taparía los botones
+  abrirModal('modal-opciones');
+  acciones.lastElementChild.focus();
+}
+
+function cerrarOpciones() {
+  const activas = _opcionesActivas;
+  _opcionesActivas = null;
+  cerrarModalConAnimacion('modal-opciones');
+  if (activas?.focoPrevio?.isConnected) activas.focoPrevio.focus();
+}
+
+function cancelarOpciones() {
+  if (!_opcionesActivas?.cancelable) return;
+  const { alCancelar } = _opcionesActivas;
+  cerrarOpciones();
+  alCancelar?.();
+}
+
+/** Escape cancela y Tab no sale del diálogo. */
+function tecladoOpciones(e) {
+  if (!_opcionesActivas) return;
+  if (e.key === 'Escape') { e.preventDefault(); cancelarOpciones(); return; }
+  if (e.key !== 'Tab') return;
+  const botones = [...document.querySelectorAll('#modal-opciones-acciones button')];
+  const i = botones.indexOf(document.activeElement);
+  e.preventDefault();
+  botones[(i + (e.shiftKey ? botones.length - 1 : 1) + botones.length) % botones.length]?.focus();
 }
 
 // ── Modal genérico de confirmación ───────────────────────────
@@ -572,8 +696,25 @@ function volverASeleccionCompeticion() {
 
 let _numJugadores = 4;
 
+// Nombres escritos en esta sesión, aunque la fila ya no esté visible (FR-019)
+let _borradorNombres = [];
+
+function recordarNombresEscritos() {
+  document.querySelectorAll('#lista-jugadores .jugador-input').forEach((inp, i) => { _borradorNombres[i] = inp.value; });
+}
+
+function cambiarNumJugadores(delta) {
+  const nuevo = _numJugadores + delta;
+  if (nuevo < 4 || nuevo > 32) return;
+  recordarNombresEscritos();
+  _numJugadores = nuevo;
+  document.getElementById('input-num-jugadores').value = nuevo;
+  renderizarListaJugadores();
+}
+
 function inicializarSetup() {
   _numJugadores = Math.max(4, estado.jugadores.length || 4);
+  _borradorNombres = estado.jugadores.map(j => j.nombre);
   document.getElementById('input-num-jugadores').value = _numJugadores;
   document.getElementById('input-torneo-nombre').value = estado.meta.nombre || '';
 
@@ -635,8 +776,7 @@ function renderizarListaJugadores() {
   container.innerHTML = '';
 
   for (let i = 0; i < _numJugadores; i++) {
-    const jugadorExistente = estado.jugadores[i];
-    container.appendChild(crearFilaJugador(i, jugadorExistente ? jugadorExistente.nombre : ''));
+    container.appendChild(crearFilaJugador(i, _borradorNombres[i] || ''));
   }
 
   validarJugadores();
@@ -843,6 +983,12 @@ function importarJugadoresSeleccionados() {
 let _modoEquipos = 'aleatorio';
 let _equiposExtra = [];
 
+/** Equipos elegibles: los de la competición, los agregados y los ya asignados. */
+function equiposDisponibles() {
+  const asignados = estado.jugadores.map(j => j.equipo).filter(Boolean);
+  return [...new Set([...COMPETICIONES[estado.competicion].poolEquipos, ..._equiposExtra, ...asignados])];
+}
+
 function inicializarEquipos() {
   _equiposExtra = [];
   _equiposTempSorteados = null;
@@ -858,7 +1004,7 @@ function inicializarEquipos() {
 function renderizarAsignacionEquipos() {
   const container = document.getElementById('lista-asignacion-equipos');
   container.innerHTML = '';
-  const todosEquipos = [...COMPETICIONES[estado.competicion].poolEquipos, ..._equiposExtra];
+  const todosEquipos = equiposDisponibles();
   const necesitaExtra = estado.jugadores.length > todosEquipos.length;
 
   document.getElementById('equipos-extra-section').classList.toggle('hidden', !necesitaExtra);
@@ -890,7 +1036,7 @@ function renderizarAsignacionEquipos() {
       ).join('');
       row.innerHTML = `
         <span class="jugador-label">${escHtml(j.nombre)}</span>
-        <select class="equipo-select" data-jugador-id="${j.id}">
+        <select class="equipo-select" data-jugador-id="${escHtml(j.id)}">
           <option value="">— Elegir —</option>
           ${options}
         </select>
@@ -903,8 +1049,17 @@ function renderizarAsignacionEquipos() {
 // Almacena temporalmente el resultado del sorteo antes de confirmar
 let _equiposTempSorteados = null;
 
+// Un solo revelado a la vez: abrir o cancelar un sorteo detiene el anterior (FR-022)
+let _intervaloSorteo = null;
+
+function detenerSorteo() {
+  clearInterval(_intervaloSorteo);
+  _intervaloSorteo = null;
+  document.querySelectorAll('.sorteo-bombo').forEach(b => b.classList.remove('spinning'));
+}
+
 function mostrarAnimacionSorteoEquipos() {
-  const todosEquipos = [...COMPETICIONES[estado.competicion].poolEquipos, ..._equiposExtra];
+  const todosEquipos = equiposDisponibles();
   const equiposMezclados = mezclar(todosEquipos).slice(0, estado.jugadores.length);
   _equiposTempSorteados = equiposMezclados;
 
@@ -919,28 +1074,23 @@ function mostrarAnimacionSorteoEquipos() {
   resultado.innerHTML = '';
   btnConfirmar.classList.add('hidden');
   btnRepetir.classList.add('hidden');
-  modal.classList.remove('hidden');
+  detenerSorteo();
+  abrirModal(modal.id);
   bombo.classList.add('spinning');
   msg.textContent = textoCompeticion(estado.competicion, 'tituloSorteoEquipos');
   sub.textContent = textoCompeticion(estado.competicion, 'subtituloSorteoEquipos');
 
   let i = 0;
-  const intervalo = setInterval(() => {
+  _intervaloSorteo = setInterval(() => {
     if (i >= estado.jugadores.length) {
-      clearInterval(intervalo);
-      bombo.classList.remove('spinning');
+      detenerSorteo();
       msg.textContent = 'SORTEO COMPLETADO';
       sub.textContent = `${estado.jugadores.length} equipos asignados`;
       btnConfirmar.classList.remove('hidden');
       btnRepetir.classList.remove('hidden');
 
       // Repetir sorteo
-      btnRepetir.onclick = () => {
-        modal.classList.add('hidden');
-        // Limpiar equipos y re-abrir
-        estado.jugadores.forEach(j => { j.equipo = ''; });
-        setTimeout(mostrarAnimacionSorteoEquipos, 100);
-      };
+      btnRepetir.onclick = mostrarAnimacionSorteoEquipos;
       return;
     }
 
@@ -961,8 +1111,6 @@ function mostrarAnimacionSorteoEquipos() {
 }
 
 function confirmarEquipos() {
-  const todosEquipos = [...COMPETICIONES[estado.competicion].poolEquipos, ..._equiposExtra];
-
   if (_modoEquipos === 'aleatorio') {
     // Verificar que se realizó el sorteo
     const yaOrdenados = estado.jugadores.every(j => j.equipo);
@@ -1003,16 +1151,43 @@ function inicializarGruposConfig() {
   document.getElementById('input-num-grupos').value = _numGrupos;
   actualizarDistribucion();
   renderizarCabezas();
-  _modoSorteo = 'sorteo';
-  document.getElementById('btn-modo-sorteo').classList.add('active');
-  document.getElementById('btn-modo-manual-grupos').classList.remove('active');
-  document.getElementById('asignacion-manual-grupos').classList.add('hidden');
+  elegirModoGrupos('sorteo');
 
   const sugerenciaEl = document.getElementById('sugerencia-grupos');
   sugerenciaEl.innerHTML = `
     <i class="fa-solid fa-lightbulb mr-2"></i>
     <strong>${total} jugadores</strong> — se sugiere ${_numGrupos} grupo(s) de ~${Math.ceil(total / _numGrupos)} equipos.
   `;
+}
+
+function elegirModoGrupos(modo) {
+  _modoSorteo = modo;
+  const manual = modo === 'manual';
+  document.getElementById('btn-modo-sorteo').classList.toggle('active', !manual);
+  document.getElementById('btn-modo-manual-grupos').classList.toggle('active', manual);
+  document.getElementById('asignacion-manual-grupos').classList.toggle('hidden', !manual);
+  const btn = document.getElementById('btn-realizar-sorteo');
+  btn.innerHTML = manual
+    ? '<i class="fa-solid fa-check mr-2"></i>Confirmar grupos'
+    : '<i class="fa-solid fa-shuffle mr-2"></i>Realizar sorteo';
+  btn.onclick = manual ? aplicarGruposManual : realizarSorteo;
+  if (manual) renderizarAsignacionManual();
+}
+
+/** Cada grupo necesita al menos dos jugadores para tener partidos (FR-021). */
+function cambiarNumGrupos(delta) {
+  const nuevo = _numGrupos + delta;
+  if (nuevo < 1) return;
+  if (nuevo > Math.floor(estado.jugadores.length / 2)) {
+    mostrarToast('Cada grupo necesita al menos 2 jugadores', 'error');
+    return;
+  }
+  const asignacion = _modoSorteo === 'manual' ? leerGruposManual() : null;
+  _numGrupos = nuevo;
+  document.getElementById('input-num-grupos').value = nuevo;
+  actualizarDistribucion();
+  renderizarCabezas();
+  if (asignacion) renderizarAsignacionManual(asignacion);
 }
 
 function sugerirGrupos(total) {
@@ -1046,7 +1221,7 @@ function renderizarCabezas() {
     const row = document.createElement('div');
     row.className = 'cabeza-select-row';
     const opts = estado.jugadores.map(j =>
-      `<option value="${j.id}">${escHtml(j.nombre)} (${escHtml(j.equipo)})</option>`
+      `<option value="${escHtml(j.id)}">${escHtml(j.nombre)} (${escHtml(j.equipo)})</option>`
     ).join('');
     row.innerHTML = `
       <label>Grupo ${letraGrupo(g)}</label>
@@ -1076,36 +1251,18 @@ function realizarSorteo() {
   const cabezas = obtenerCabezas();
   const cabezasArr = Object.values(cabezas);
 
-  // Validar que no haya cabezas duplicadas (causa loop infinito en distribución)
+  // Validar que no haya cabezas duplicadas 
   if (new Set(cabezasArr).size !== cabezasArr.length) {
     mostrarToast('El mismo jugador no puede ser cabeza en dos grupos', 'error');
     return;
   }
 
-  const cabezasIds = new Set(cabezasArr);
-  const resto = mezclar(estado.jugadores.filter(j => !cabezasIds.has(j.id)).map(j => j.id));
-
-  // Crear grupos
-  const total = estado.jugadores.length;
-  const porGrupo = Math.ceil(total / _numGrupos);
-  const gruposTemp = [];
-  for (let g = 0; g < _numGrupos; g++) {
-    gruposTemp.push({
-      id: nuevoId(),
-      nombre: `Grupo ${letraGrupo(g)}`,
-      jugadoresIds: cabezas[g] ? [cabezas[g]] : []
-    });
-  }
-
-  // Distribuir resto round-robin
-  let gi = 0;
-  resto.forEach(jid => {
-    while (gruposTemp[gi].jugadoresIds.length >= porGrupo) {
-      gi = (gi + 1) % _numGrupos;
-    }
-    gruposTemp[gi].jugadoresIds.push(jid);
-    gi = (gi + 1) % _numGrupos;
-  });
+  const mezclados = mezclar(estado.jugadores.map(j => j.id));
+  const gruposTemp = repartirEnGrupos(mezclados, _numGrupos, cabezas).map((jugadoresIds, g) => ({
+    id: nuevoId(),
+    nombre: `Grupo ${letraGrupo(g)}`,
+    jugadoresIds
+  }));
 
   mostrarModalSorteo(gruposTemp);
 }
@@ -1120,7 +1277,8 @@ function mostrarModalSorteo(grupos) {
 
   resultado.innerHTML = '';
   btnConfirmar.classList.add('hidden');
-  modal.classList.remove('hidden');
+  detenerSorteo();
+  abrirModal(modal.id);
   bombo.classList.add('spinning');
   msg.textContent = 'REALIZANDO SORTEO';
   sub.textContent = 'Asignando jugadores a grupos...';
@@ -1131,10 +1289,9 @@ function mostrarModalSorteo(grupos) {
   );
 
   let i = 0;
-  const intervalo = setInterval(() => {
+  _intervaloSorteo = setInterval(() => {
     if (i >= todosJugadores.length) {
-      clearInterval(intervalo);
-      bombo.classList.remove('spinning');
+      detenerSorteo();
       msg.textContent = 'SORTEO COMPLETADO';
       sub.textContent = `${estado.jugadores.length} jugadores asignados`;
       btnConfirmar.classList.remove('hidden');
@@ -1161,48 +1318,52 @@ function mostrarModalSorteo(grupos) {
 }
 
 function confirmarSorteo(grupos) {
+  if (!iniciarFaseGrupos(grupos, 'Sorteo confirmado. ¡Comienza el torneo!')) return;
+  cerrarModalConAnimacion('modal-sorteo');
+}
+
+/** Único punto que arranca la fase de grupos, venga de sorteo o de reparto manual. */
+function iniciarFaseGrupos(grupos, mensaje) {
+  const chico = grupos.find(g => g.jugadoresIds.length < 2);
+  if (chico) {
+    mostrarToast(`${chico.nombre} necesita al menos 2 jugadores`, 'error');
+    return false;
+  }
   estado.grupos = grupos;
   estado.partidos_grupos = generarCalendarioGrupos(estado.grupos, estado.configFormato.grupos);
   estado.fase = 'fase_grupos';
-  guardar();
-  cerrarModalConAnimacion('modal-sorteo');
+  grupoActivo = 0;
+  const guardado = guardar();
   mostrarPantalla('dashboard');
   renderizarDashboard();
   renderizarFaseGrupos();
-  mostrarToast('Sorteo confirmado. ¡Comienza el torneo!', 'success');
+  avisarSiGuardado(guardado, mensaje);
+  return true;
+}
+
+/** @returns {string[][]} ids por grupo, sin contar los que siguen sin asignar */
+function leerGruposManual() {
+  return [...document.querySelectorAll('.grupo-manual-list')]
+    .map(c => [...c.querySelectorAll('.draggable-jugador')].map(el => el.dataset.jugadorId));
 }
 
 function aplicarGruposManual() {
-  const containers = document.querySelectorAll('.grupo-manual-list');
-  const grupos = [];
-  containers.forEach((c, i) => {
-    const jugadoresIds = Array.from(c.querySelectorAll('.draggable-jugador'))
-      .map(el => el.dataset.jugadorId);
-    grupos.push({
-      id: nuevoId(),
-      nombre: `Grupo ${letraGrupo(i)}`,
-      jugadoresIds
-    });
-  });
-
-  // Validar que todos los jugadores estén asignados
-  const asignados = grupos.flatMap(g => g.jugadoresIds);
-  if (asignados.length !== estado.jugadores.length) {
-    mostrarToast('Todos los jugadores deben estar en un grupo', 'error');
+  const reparto = leerGruposManual();
+  const asignados = new Set(reparto.flat());
+  const faltan = estado.jugadores.filter(j => !asignados.has(j.id)).map(j => j.nombre);
+  if (faltan.length > 0) {
+    mostrarToast(`Falta asignar: ${faltan.slice(0, 3).join(', ')}${faltan.length > 3 ? ` y ${faltan.length - 3} más` : ''}`, 'error');
     return;
   }
-
-  estado.grupos = grupos;
-  estado.partidos_grupos = generarCalendarioGrupos(estado.grupos, estado.configFormato.grupos);
-  estado.fase = 'fase_grupos';
-  guardar();
-  mostrarPantalla('dashboard');
-  renderizarDashboard();
-  renderizarFaseGrupos();
-  mostrarToast('Grupos creados. ¡Comienza el torneo!', 'success');
+  iniciarFaseGrupos(reparto.map((jugadoresIds, i) => ({
+    id: nuevoId(),
+    nombre: `Grupo ${letraGrupo(i)}`,
+    jugadoresIds
+  })), 'Grupos creados. ¡Comienza el torneo!');
 }
 
-function renderizarAsignacionManual() {
+/** @param {string[][]} [previa] reparto a conservar al cambiar la cantidad de grupos */
+function renderizarAsignacionManual(previa = []) {
   const container = document.getElementById('grupos-manual-container');
   container.innerHTML = '';
 
@@ -1219,17 +1380,19 @@ function renderizarAsignacionManual() {
   const pool = document.createElement('div');
   pool.innerHTML = `
     <p class="text-sm font-bold text-gray-400 mb-2 mt-4">Sin asignar</p>
-    <div class="grupo-drop-zone grupo-manual-list" id="grupo-drop-pool"></div>
+    <div class="grupo-drop-zone" id="grupo-drop-pool"></div>
   `;
   container.appendChild(pool);
 
   // Agregar jugadores al pool
   const poolList = document.getElementById('grupo-drop-pool');
   estado.jugadores.forEach(j => {
-    poolList.appendChild(crearDraggableJugador(j));
+    const g = previa.findIndex(ids => ids.includes(j.id));
+    const destino = g >= 0 && g < _numGrupos ? document.getElementById(`grupo-drop-${g}`) : poolList;
+    destino.appendChild(crearDraggableJugador(j));
   });
 
-  // Drag & drop (touch + mouse)
+  // Drag & drop
   configurarDragDrop(container);
 }
 
@@ -1372,7 +1535,7 @@ function renderizarFaseGrupos() {
           <tbody>
             ${posiciones.map((s, i) => {
               const j = jugadorPorId(s.id);
-              return `<tr class="${i === 0 ? 'leader' : ''}" data-jugador-id="${s.id}">
+              return `<tr class="${i === 0 ? 'leader' : ''}" data-jugador-id="${escHtml(s.id)}">
                 <td>
                   <div class="player-name">${escHtml(j?.nombre || '?')}</div>
                   <div class="text-xs text-gray-400">${escHtml(j?.equipo || '')}</div>
@@ -1435,7 +1598,7 @@ function renderizarMatchCard(partido, tipo) {
   const scoreVisitante = jugado ? partido.golesVisitante : null;
 
   return `
-    <div class="match-card ${jugado ? 'completed' : ''}" data-partido-id="${partido.id}" data-tipo="${tipo}">
+    <div class="match-card ${jugado ? 'completed' : ''}" data-partido-id="${escHtml(partido.id)}" data-tipo="${tipo}">
       <div class="match-player">
         <div class="match-player-name">${escHtml(local?.nombre || '?')}</div>
         <div class="match-player-team">${escHtml(local?.equipo || '')}</div>
@@ -1483,11 +1646,15 @@ function verificarFinFaseGrupos() {
 
 // ── MODAL RESULTADO ──────────────────────────────────────────
 
-// Un cruce a ida/vuelta solo puede definirse por penales/manual una vez
-// jugado el leg 2 (recién ahí se conoce el marcador agregado).
-function esUltimoLeg(partido) {
-  if (legsDeCruce(partido.cruceId).length < 2) return true;
-  return (partido.leg || 1) === 2;
+// Con este partido se conoce el global: es partido único o el otro ya se jugó.
+// Vale para cualquiera de los dos, también al corregir la ida (FR-010).
+function completaCruce(partido) {
+  const otro = otroLegDeCruce(partido);
+  return !otro || otro.jugado;
+}
+
+function ultimoLegDeCruce(cruceId) {
+  return legsDeCruce(cruceId).sort((a, b) => (a.leg || 1) - (b.leg || 1)).pop();
 }
 
 function otroLegDeCruce(partido) {
@@ -1530,7 +1697,7 @@ function actualizarSeccionDesempate() {
   const gl = parseInt(document.getElementById('input-goles-local').value) || 0;
   const gv = parseInt(document.getElementById('input-goles-visitante').value) || 0;
 
-  if (!esUltimoLeg(partido)) {
+  if (!completaCruce(partido)) {
     penaSection.classList.add('hidden');
     return;
   }
@@ -1585,69 +1752,140 @@ function abrirModalResultado(partidoId, tipo) {
 
   if (tipo === 'eliminacion') {
     document.querySelectorAll('.penal-btn').forEach(b => b.classList.remove('active'));
-    _desempateModoManual = partido.desempateTipo === 'manual';
-    if (partido.desempateGanadorId) {
-      const winner = partido.desempateGanadorId === partido.localId ? 'local' : 'visitante';
+    const { desempateGanadorId, desempateTipo } = ultimoLegDeCruce(partido.cruceId);
+    _desempateModoManual = desempateTipo === 'manual';
+    if (desempateGanadorId) {
+      const winner = desempateGanadorId === partido.localId ? 'local' : 'visitante';
       document.querySelector(`.penal-btn[data-winner="${winner}"]`)?.classList.add('active');
     }
   }
   actualizarSeccionDesempate();
 
-  document.getElementById('modal-resultado').classList.remove('hidden');
-  setTimeout(() => document.getElementById('input-goles-local').select(), 100);
+  abrirModal('modal-resultado');
+  setTimeout(() => { if (!_opcionesActivas) document.getElementById('input-goles-local').select(); }, 100);
 }
 
 function guardarResultado() {
   if (!partidoEditando) return;
   const { partido, tipo } = partidoEditando;
 
-  const gl = parseInt(document.getElementById('input-goles-local').value);
-  const gv = parseInt(document.getElementById('input-goles-visitante').value);
+  const gl = Number(document.getElementById('input-goles-local').value);
+  const gv = Number(document.getElementById('input-goles-visitante').value);
+  const inputsLlenos = ['input-goles-local', 'input-goles-visitante'].every(id => document.getElementById(id).value !== '');
 
-  if (isNaN(gl) || isNaN(gv) || gl < 0 || gv < 0) {
-    mostrarToast('Resultado inválido', 'error');
+  if (!inputsLlenos || ![gl, gv].every(g => Number.isInteger(g) && g >= 0 && g <= 99)) {
+    mostrarToast('Resultado inválido: usa números de 0 a 99', 'error');
     return;
   }
+  if (tipo === 'grupo') guardarResultadoGrupo(partido, gl, gv);
+  else guardarResultadoEliminacion(partido, gl, gv);
+}
 
-  if (tipo === 'grupo') {
-    partido.golesLocal = gl;
-    partido.golesVisitante = gv;
-    partido.jugado = true;
-    guardar();
+function guardarResultadoGrupo(partido, gl, gv) {
+  const aplicar = () => {
+    Object.assign(partido, { golesLocal: gl, golesVisitante: gv, jugado: true });
+    const guardado = guardar();
     cerrarModalResultado();
     renderizarFaseGrupos();
     renderizarDashboard();
-  } else {
-    // Eliminación
-    const decisivo = esUltimoLeg(partido);
-    const agregado = calcularAgregadoProspectivo(partido, gl, gv);
-    const hayEmpateFinal = decisivo && agregado.golesA === agregado.golesB;
+    avisarSiGuardado(guardado, 'Resultado guardado');
+  };
 
-    if (hayEmpateFinal) {
-      const penalActivo = document.querySelector('.penal-btn.active');
-      if (!penalActivo) {
-        mostrarToast(estado.configFormato.penales
-          ? 'En empate debes definir quién gana los penales'
-          : 'En empate debes elegir quién avanza', 'error');
-        return;
-      }
-      const winner = penalActivo.dataset.winner;
-      partido.desempateGanadorId = winner === 'local' ? partido.localId : partido.visitanteId;
-      partido.desempateTipo = (estado.configFormato.penales && !_desempateModoManual) ? 'penales' : 'manual';
-    } else {
-      partido.desempateGanadorId = null;
-      partido.desempateTipo = null;
+  const conEliminacion = ['eliminacion', 'finalizado'].includes(estado.fase);
+  if (!conEliminacion || !cambiaClasificacion(partido, gl, gv)) { aplicar(); return; }
+
+  mostrarOpciones({
+    titulo: 'CAMBIA LA CLASIFICACIÓN',
+    mensaje: 'Este resultado cambia el orden de la tabla y la eliminación ya empezó. ¿Qué quieres hacer?',
+    opciones: [
+      { texto: 'Guardar y mantener la eliminación', clase: 'btn-primary', accion: aplicar },
+      { texto: 'Guardar y volver a definir clasificados', clase: 'btn-danger', accion: () => { aplicar(); volverADefinirClasificados(); } }
+    ]
+  });
+}
+
+/** Simula el resultado y compara el orden de los clasificados, sin dejar cambios. */
+function cambiaClasificacion(partido, gl, gv) {
+  const orden = () => clasificadosGeneral().map(s => s.id).join();
+  const antes = orden();
+  const { golesLocal, golesVisitante, jugado } = partido;
+  Object.assign(partido, { golesLocal: gl, golesVisitante: gv, jugado: true });
+  const despues = orden();
+  Object.assign(partido, { golesLocal, golesVisitante, jugado });
+  return antes !== despues;
+}
+
+/** Borra la eliminación y vuelve a la selección, con los mismos jugadores marcados. */
+function volverADefinirClasificados() {
+  _seleccionados = new Set(estado.clasificados);
+  Object.assign(estado, { clasificados: [], cruces: [], partidos_eliminacion: [], campeon: null, fase: 'clasificados' });
+  rondaActiva = 0;
+  guardar();
+  ocultarArmadoCruces();
+  mostrarPantalla('clasificados');
+  renderizarClasificados();
+}
+
+function guardarResultadoEliminacion(partido, gl, gv) {
+  let desempate = { desempateGanadorId: null, desempateTipo: null };
+  const agregado = calcularAgregadoProspectivo(partido, gl, gv);
+  if (completaCruce(partido) && agregado.golesA === agregado.golesB) {
+    const penalActivo = document.querySelector('.penal-btn.active');
+    if (!penalActivo) {
+      mostrarToast(estado.configFormato.penales
+        ? 'En empate debes definir quién gana los penales'
+        : 'En empate debes elegir quién avanza', 'error');
+      return;
     }
-    partido.golesLocal = gl;
-    partido.golesVisitante = gv;
-    partido.jugado = true;
-    guardar();
+    desempate = {
+      desempateGanadorId: penalActivo.dataset.winner === 'local' ? partido.localId : partido.visitanteId,
+      desempateTipo: (estado.configFormato.penales && !_desempateModoManual) ? 'penales' : 'manual'
+    };
+  }
+
+  // El desempate vive siempre en el último partido del cruce, aunque se edite la ida
+  const ultimoId = ultimoLegDeCruce(partido.cruceId).id;
+  const partidos = estado.partidos_eliminacion.map(p => ({
+    ...p,
+    ...(p.id === partido.id ? { golesLocal: gl, golesVisitante: gv, jugado: true } : {}),
+    ...(p.id === ultimoId ? desempate : {})
+  }));
+  const cuadro = reconstruirCuadro(estado.cruces, partidos, estado.configFormato);
+
+  const aplicar = () => {
+    const guardado = aplicarCuadro(cuadro);
     cerrarModalResultado();
-    procesarAvanceEliminacion(partido.cruceId);
     renderizarEliminacion();
     renderizarDashboard();
-  }
-  mostrarToast('Resultado guardado', 'success');
+    avisarSiGuardado(guardado, 'Resultado guardado');
+  };
+
+  if (cuadro.descartados.length === 0 && !(estado.campeon && !cuadro.campeon)) { aplicar(); return; }
+  mostrarOpciones({
+    titulo: 'CAMBIA QUIÉN AVANZA',
+    mensaje: cuadro.descartados.length > 0
+      ? 'Al guardar se borrarán estos resultados, porque dependían de este cruce:'
+      : 'Al guardar, el torneo dejará de tener campeón hasta completar los cruces pendientes.',
+    lista: cuadro.descartados.map(describirPartido),
+    opciones: [{ texto: 'Guardar y rehacer esos partidos', clase: 'btn-danger', accion: aplicar }]
+  });
+}
+
+/** Lleva al estado el resultado de reconstruirCuadro(). @returns {boolean} si se guardó */
+function aplicarCuadro(cuadro) {
+  const rondaAntes = Math.max(-1, ...estado.cruces.map(c => c.ronda));
+  estado.cruces = cuadro.cruces;
+  estado.partidos_eliminacion = cuadro.partidos;
+  estado.campeon = cuadro.campeon;
+  estado.fase = cuadro.campeon ? 'finalizado' : 'eliminacion';
+  const rondaMax = Math.max(0, ...estado.cruces.map(c => c.ronda));
+  if (rondaMax > rondaAntes || rondaActiva > rondaMax) rondaActiva = rondaMax;
+  return guardar();
+}
+
+function describirPartido(p) {
+  const leg = legsDeCruce(p.cruceId).length > 1 ? (p.leg === 2 ? ' (vuelta)' : ' (ida)') : '';
+  return `${nombreRondaEliminacion(p.ronda)}${leg}: ${jugadorPorId(p.localId)?.nombre || '?'} ${p.golesLocal}-${p.golesVisitante} ${jugadorPorId(p.visitanteId)?.nombre || '?'}`;
 }
 
 function cerrarModalResultado() {
@@ -1710,7 +1948,15 @@ function toggleClasificado(jugadorId) {
   // Actualizar UI de la fila
   const row = document.querySelector(`.clasificado-row[data-jugador-id="${jugadorId}"]`);
   if (row) row.classList.toggle('selected', _seleccionados.has(jugadorId));
+  ocultarArmadoCruces();
   actualizarContadorClasificados();
+}
+
+/** Los cruces armados dejan de valer si cambia quién clasifica. */
+function ocultarArmadoCruces() {
+  ['cruces-setup', 'btn-confirmar-clasificados', 'cruces-validation'].forEach(id => {
+    document.getElementById(id)?.classList.add('hidden');
+  });
 }
 
 function seleccionarTopN(n) {
@@ -1720,6 +1966,7 @@ function seleccionarTopN(n) {
   document.querySelectorAll('.clasificado-row').forEach(row => {
     row.classList.toggle('selected', _seleccionados.has(row.dataset.jugadorId));
   });
+  ocultarArmadoCruces();
   actualizarContadorClasificados();
 }
 
@@ -1734,119 +1981,121 @@ function actualizarContadorClasificados() {
   if (countEl) countEl.textContent = `${n} seleccionados`;
   if (countNumEl) countNumEl.textContent = n;
 
-  // Validar
   const esValido = n >= 2;
-  const esParejo = n % 2 === 0;
-  const esPotenciaDe2 = esParejo && (n & (n - 1)) === 0;
+  const pases = esValido ? tamanoCuadro(n) - n : 0;
 
   if (warning) {
-    if (!esValido) {
-      warning.classList.remove('hidden');
-      warningMsg.textContent = 'Selecciona al menos 2 jugadores.';
-    } else if (!esParejo) {
-      warning.classList.remove('hidden');
-      warningMsg.textContent = `${n} jugadores es impar — necesitas un número par para armar cruces.`;
-    } else if (!esPotenciaDe2) {
-      warning.classList.remove('hidden');
-      warningMsg.textContent = `Con ${n} seleccionados el bracket no será potencia de 2 (4, 8, 16...). Puedes continuar igual.`;
-    } else {
-      warning.classList.add('hidden');
-    }
+    warning.classList.toggle('hidden', esValido && pases === 0);
+    if (!esValido) warningMsg.textContent = 'Selecciona al menos 2 jugadores.';
+    else if (pases === 1) warningMsg.textContent = 'El mejor clasificado tendrá pase directo a la segunda ronda.';
+    else if (pases > 1) warningMsg.textContent = `Los ${pases} mejores tendrán pase directo a la segunda ronda.`;
   }
 
-  if (btnArmar) btnArmar.classList.toggle('hidden', !esValido || !esParejo);
+  if (btnArmar) btnArmar.classList.toggle('hidden', !esValido);
+}
+
+const PASE_DIRECTO = 'pase';
+
+function clasificadosOrdenados() {
+  return clasificadosGeneral().map(s => s.id).filter(id => _seleccionados.has(id));
 }
 
 function renderizarCruces() {
-  const selArr = [..._seleccionados];
+  const ordenados = clasificadosOrdenados();
   const container = document.getElementById('cruces-container');
-  const seccion = document.getElementById('cruces-setup');
-  const btnConfirmar = document.getElementById('btn-confirmar-clasificados');
+  const hayPases = tamanoCuadro(ordenados.length) > ordenados.length;
 
-  seccion.classList.remove('hidden');
-  btnConfirmar.classList.remove('hidden');
+  document.getElementById('cruces-setup').classList.remove('hidden');
+  document.getElementById('btn-confirmar-clasificados').classList.remove('hidden');
+  document.getElementById('cruces-validation').classList.add('hidden');
   container.innerHTML = '';
 
-  const numCruces = Math.floor(selArr.length / 2);
+  const opts = ordenados.map((jid, i) => {
+    const j = jugadorPorId(jid);
+    return `<option value="${escHtml(jid)}">${i + 1}. ${escHtml(j?.nombre || '?')} (${escHtml(j?.equipo || '')})</option>`;
+  }).join('');
 
-  // Auto-proponer cruces: 1v2, 3v4...
-  const general = clasificadosGeneral();
-  const ordenados = general.filter(s => _seleccionados.has(s.id));
-
-  for (let c = 0; c < numCruces; c++) {
-    const autoLocal = ordenados[c * 2]?.id || '';
-    const autoVisit = ordenados[c * 2 + 1]?.id || '';
+  proponerCruces(ordenados).forEach((cruce, c) => {
     const div = document.createElement('div');
     div.className = 'cruce-row';
-    const opts = selArr.map(jid => {
-      const j = jugadorPorId(jid);
-      return `<option value="${jid}">${escHtml(j?.nombre || '?')} (${escHtml(j?.equipo || '')})</option>`;
-    }).join('');
     div.innerHTML = `
       <div class="cruce-label">Cruce ${c + 1}</div>
       <div class="flex gap-2">
-        <select data-cruce="${c}" data-pos="local" class="flex-1">
-          <option value="">— Jugador 1 —</option>${opts}
-        </select>
-        <select data-cruce="${c}" data-pos="visitante" class="flex-1">
-          <option value="">— Jugador 2 —</option>${opts}
+        <select data-cruce="${c}" data-pos="local" class="flex-1" aria-label="Cruce ${c + 1}, jugador 1">${opts}</select>
+        <select data-cruce="${c}" data-pos="visitante" class="flex-1" aria-label="Cruce ${c + 1}, rival">
+          ${hayPases ? `<option value="${PASE_DIRECTO}">Pase directo</option>` : ''}${opts}
         </select>
       </div>
     `;
     container.appendChild(div);
-    // Pre-seleccionar sugerido
-    const selLocal = div.querySelector('[data-pos="local"]');
-    const selVisit = div.querySelector('[data-pos="visitante"]');
-    if (autoLocal) selLocal.value = autoLocal;
-    if (autoVisit) selVisit.value = autoVisit;
-  }
+    const [local, visitante] = div.querySelectorAll('select');
+    local.value = cruce.localId;
+    visitante.value = cruce.visitanteId || PASE_DIRECTO;
+    [local, visitante].forEach(sel => {
+      sel.dataset.previo = sel.value;
+      sel.addEventListener('change', () => intercambiarEnCruces(sel));
+    });
+  });
 }
 
-// Un cruce único en la ronda a generar es la final (incluido el caso borde
-// de un torneo que arranca directo en la final, con 2 clasificados). Ahí
-// aplica el override de configFormato.final en vez del formato general de
-// eliminación (Feature: formato de final configurable).
-function formatoRondaEliminacion(numCruces) {
-  if (numCruces === 1) {
-    const formatoFinal = estado.configFormato.final;
-    if (formatoFinal && formatoFinal !== 'heredar') return formatoFinal;
+/**
+ * Al elegir a alguien ya ubicado, intercambia los lugares: así cada
+ * clasificado sigue apareciendo una sola vez y el cuadro nunca queda a medias.
+ */
+function intercambiarEnCruces(sel) {
+  const selects = [...document.querySelectorAll('#cruces-container select')];
+  const previo = sel.dataset.previo;
+  const otro = selects.find(x => x !== sel && x.value === sel.value);
+  const fijar = (x, valor) => { x.value = valor; x.dataset.previo = valor; };
+
+  if (otro && previo === PASE_DIRECTO && otro.dataset.pos === 'local') {
+    // El lugar que se libera es de jugador 1: lo ocupa su rival y ese cruce pasa a tener el pase
+    const rival = selects.find(x => x.dataset.cruce === otro.dataset.cruce && x.dataset.pos === 'visitante');
+    if (rival === sel || rival.value === PASE_DIRECTO) {
+      sel.value = previo;
+      mostrarToast('Ese jugador ya tiene pase directo. Cambia primero su cruce.', 'error');
+      return;
+    }
+    fijar(otro, rival.value);
+    fijar(rival, PASE_DIRECTO);
+  } else if (otro) {
+    fijar(otro, previo);
   }
-  return estado.configFormato.eliminacion;
+  sel.dataset.previo = sel.value;
 }
+
+const MOTIVOS_CRUCES = {
+  incompleto: 'Cada cruce necesita un jugador 1.',
+  repetido: 'Hay un jugador en más de un cruce.',
+  ausente: 'Falta ubicar a un clasificado.',
+  cantidad: 'La cantidad de cruces no corresponde a los clasificados.'
+};
 
 function confirmarClasificados() {
-  const selArr = [..._seleccionados];
-  if (selArr.length < 2) { mostrarToast('Selecciona al menos 2 jugadores', 'error'); return; }
+  const clasificados = clasificadosOrdenados();
+  if (clasificados.length < 2) { mostrarToast('Selecciona al menos 2 jugadores', 'error'); return; }
 
-  const cruces = [];
-  let ok = true;
-  const usados = [];
-  const numCruces = Math.floor(selArr.length / 2);
-
-  for (let c = 0; c < numCruces; c++) {
-    const local = document.querySelector(`[data-cruce="${c}"][data-pos="local"]`)?.value;
-    const visitante = document.querySelector(`[data-cruce="${c}"][data-pos="visitante"]`)?.value;
-    if (!local || !visitante || local === visitante) { ok = false; break; }
-    if (usados.includes(local) || usados.includes(visitante)) { ok = false; break; }
-    usados.push(local, visitante);
-    cruces.push({ id: nuevoId(), ronda: 0, posicion: c, localId: local, visitanteId: visitante });
-  }
-
-  if (!ok) {
-    document.getElementById('cruces-validation').classList.remove('hidden');
-    document.getElementById('cruces-validation-msg').textContent = 'Cada cruce necesita dos jugadores distintos y sin repetir.';
+  const elegidos = [...document.querySelectorAll('#cruces-container .cruce-row')].map(row => {
+    const [local, visitante] = [...row.querySelectorAll('select')].map(s => s.value);
+    return { localId: local || null, visitanteId: visitante && visitante !== PASE_DIRECTO ? visitante : null };
+  });
+  const revision = validarCruces(elegidos, clasificados);
+  document.getElementById('cruces-validation').classList.toggle('hidden', revision.valido);
+  if (!revision.valido) {
+    document.getElementById('cruces-validation-msg').textContent = MOTIVOS_CRUCES[revision.motivo];
     return;
   }
 
-  document.getElementById('cruces-validation').classList.add('hidden');
-  estado.clasificados = usados;
-  estado.cruces = cruces;
-  estado.partidos_eliminacion = generarPartidosEliminacion(cruces, 0, formatoRondaEliminacion(cruces.length));
-  estado.fase = 'eliminacion';
-  guardar();
+  const cruces = elegidos.map((c, posicion) => ({ id: nuevoId(), ronda: 0, posicion, ...c }));
+  const { eliminacion, final } = estado.configFormato;
+  const formatoRonda = cruces.length === 1 && final && final !== 'heredar' ? final : eliminacion;
+  const partidos = generarPartidosEliminacion(cruces.filter(c => c.visitanteId), 0, formatoRonda);
+  estado.clasificados = clasificados;
+  rondaActiva = 0;
+  const guardado = aplicarCuadro(reconstruirCuadro(cruces, partidos, estado.configFormato));
   mostrarPantalla('eliminacion');
   renderizarEliminacion();
-  mostrarToast('Fase eliminatoria iniciada', 'success');
+  avisarSiGuardado(guardado, 'Fase eliminatoria iniciada');
 }
 
 // ── PANTALLA 4 — ELIMINACIÓN DIRECTA (orquesta motor.js) ─────
@@ -1855,51 +2104,13 @@ function legsDeCruce(cruceId) {
   return estado.partidos_eliminacion.filter(p => p.cruceId === cruceId);
 }
 
-/**
- * Se llama justo después de guardar el resultado de un partido de
- * eliminación. Resuelve el cruce de ese partido (si ya están todos sus legs
- * jugados) y, si con eso se completa toda la ronda, genera la siguiente
- * ronda o declara campeón.
- */
-function procesarAvanceEliminacion(cruceId) {
-  const legs = legsDeCruce(cruceId);
-  const resultadoCruce = resolverCruce(legs, estado.configFormato);
-  if (resultadoCruce.resuelto) {
-    const ultimoLeg = legs.slice().sort((a, b) => (a.leg || 1) - (b.leg || 1)).pop();
-    ultimoLeg.ganadorId = resultadoCruce.ganadorId;
-    guardar();
-  }
-  // El cruce puede seguir pendiente de penales/selección manual — eso ya
-  // quedó reflejado en la UI del modal (ver guardarResultado).
+function nombreRondaEliminacion(ronda) {
+  const profundidad = Math.ceil(Math.log2(estado.clasificados.length || 2));
+  return nombreDeRonda(Math.pow(2, profundidad - ronda)) || `Ronda ${ronda + 1}`;
+}
 
-  const rondaActual = Math.max(...estado.partidos_eliminacion.map(p => p.ronda), 0);
-  const partidosRonda = estado.partidos_eliminacion.filter(p => p.ronda === rondaActual);
-  const avance = avanzarEliminacion(partidosRonda);
-  if (!avance.completo) return;
-
-  const ganadores = avance.ganadoresIds;
-  if (ganadores.length === 1) {
-    estado.campeon = ganadores[0];
-    estado.fase = 'finalizado';
-    guardar();
-    renderizarDashboard();
-    return;
-  }
-
-  // Generar la siguiente ronda con cruces sintéticos entre ganadores consecutivos
-  const nuevosCruces = [];
-  for (let i = 0; i < ganadores.length; i += 2) {
-    if (ganadores[i + 1]) {
-      nuevosCruces.push({ id: nuevoId(), localId: ganadores[i], visitanteId: ganadores[i + 1] });
-    }
-  }
-
-  if (nuevosCruces.length > 0) {
-    const nuevosPartidos = generarPartidosEliminacion(nuevosCruces, rondaActual + 1, formatoRondaEliminacion(nuevosCruces.length));
-    estado.partidos_eliminacion.push(...nuevosPartidos);
-    rondaActiva = rondaActual + 1;
-    guardar();
-  }
+function crucesDeRonda(ronda) {
+  return estado.cruces.filter(c => c.ronda === ronda).sort((a, b) => a.posicion - b.posicion);
 }
 
 function renderizarEliminacion() {
@@ -1913,28 +2124,36 @@ function renderizarEliminacion() {
     return;
   }
 
-  const rondas = [...new Set(estado.partidos_eliminacion.map(p => p.ronda))].sort((a, b) => a - b);
-  const totalJugadores = estado.clasificados.length || 2;
-  const profundidadBracket = Math.ceil(Math.log2(totalJugadores));
+  const rondas = [...new Set(estado.cruces.map(c => c.ronda))].sort((a, b) => a - b);
 
   rondas.forEach(ronda => {
-    const n = Math.pow(2, profundidadBracket - ronda);
-    const nombreRonda = nombreDeRonda(n) || `Ronda ${ronda + 1}`;
     const tab = document.createElement('button');
     tab.className = `ronda-tab ${ronda === rondaActiva ? 'active' : ''}`;
-    tab.textContent = nombreRonda;
+    tab.textContent = nombreRondaEliminacion(ronda);
     tab.onclick = () => { rondaActiva = ronda; renderizarEliminacion(); };
     tabsEl.appendChild(tab);
   });
 
-  const partidosRonda = estado.partidos_eliminacion.filter(p => p.ronda === rondaActiva);
-  const n = Math.pow(2, profundidadBracket - rondaActiva);
-  const nombreRonda = nombreDeRonda(n) || `Ronda ${rondaActiva + 1}`;
+  const cruces = crucesDeRonda(rondaActiva);
+  const partidosRonda = cruces.filter(c => c.visitanteId).flatMap(c => legsDeCruce(c.id));
 
-  container.innerHTML = `<p class="bracket-phase-label">${escHtml(nombreRonda)}</p>`;
+  container.innerHTML = `<p class="bracket-phase-label">${escHtml(nombreRondaEliminacion(rondaActiva))}</p>`;
 
   const roundDiv = document.createElement('div');
   roundDiv.className = 'bracket-round';
+
+  cruces.filter(c => !c.visitanteId).forEach(c => {
+    const j = jugadorPorId(c.localId);
+    const paseEl = document.createElement('div');
+    paseEl.className = 'bracket-match bracket-pase';
+    paseEl.innerHTML = `
+      <div class="bracket-team winner">
+        <div class="bracket-team-name">${escHtml(j?.nombre || '?')}<div class="text-xs text-gray-400 font-normal">${escHtml(j?.equipo || '')}</div></div>
+      </div>
+      <div class="bracket-pase-etiqueta">Pase directo</div>
+    `;
+    roundDiv.appendChild(paseEl);
+  });
 
   partidosRonda.forEach(p => {
     const local = jugadorPorId(p.localId);
@@ -2060,15 +2279,17 @@ function renderizarDashboard() {
     titulo.textContent = 'ELIMINACIÓN DIRECTA';
     llaveDiv.appendChild(titulo);
 
-    const rondas = [...new Set(estado.partidos_eliminacion.map(p => p.ronda))].sort((a, b) => a - b);
-    const profundidadBracket = Math.ceil(Math.log2(estado.clasificados.length || 2));
+    const rondas = [...new Set(estado.cruces.map(c => c.ronda))].sort((a, b) => a - b);
     rondas.forEach(ronda => {
-      const partidos = estado.partidos_eliminacion.filter(p => p.ronda === ronda);
-      const totalEq = Math.pow(2, profundidadBracket - ronda);
-      const nombreRonda = nombreDeRonda(totalEq) || `Ronda ${ronda + 1}`;
+      const cruces = crucesDeRonda(ronda);
+      const partidos = cruces.filter(c => c.visitanteId).flatMap(c => legsDeCruce(c.id));
+      const pases = cruces.filter(c => !c.visitanteId).map(c => jugadorPorId(c.localId)?.nombre || '?');
       const seccion = document.createElement('div');
       seccion.className = 'mb-4';
-      seccion.innerHTML = `<p class="text-xs font-bold text-gray-400 uppercase tracking-wider mb-2">${escHtml(nombreRonda)}</p>`;
+      seccion.innerHTML = `<p class="text-xs font-bold text-gray-400 uppercase tracking-wider mb-2">${escHtml(nombreRondaEliminacion(ronda))}</p>`;
+      if (pases.length > 0) {
+        seccion.insertAdjacentHTML('beforeend', `<p class="dashboard-pases">Pase directo: ${escHtml(pases.join(', '))}</p>`);
+      }
       partidos.forEach(p => {
         const local = jugadorPorId(p.localId);
         const visitante = jugadorPorId(p.visitanteId);
@@ -2150,41 +2371,85 @@ function lanzarConfetti() {
 
 // ── EXPORTAR / IMPORTAR ──────────────────────────────────────
 
+function descargarTexto(contenido, nombreArchivo) {
+  const url = URL.createObjectURL(new Blob([contenido], { type: 'application/json' }));
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = nombreArchivo;
+  a.click();
+  URL.revokeObjectURL(url);
+}
+
 function exportarJSON() {
   try {
-    const blob = new Blob([JSON.stringify(estado, null, 2)], { type: 'application/json' });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
     const slugDefault = estado.competicion ? COMPETICIONES[estado.competicion].textos.nombreExportDefault : 'torneo';
-    a.download = `torneo_${(estado.meta.nombre || slugDefault).replace(/\s+/g, '_')}_${Date.now()}.json`;
-    a.click();
-    URL.revokeObjectURL(url);
+    descargarTexto(JSON.stringify(estado, null, 2),
+      `torneo_${(estado.meta.nombre || slugDefault).replace(/\s+/g, '_')}_${Date.now()}.json`);
     mostrarToast('Torneo exportado', 'success');
   } catch (e) {
     mostrarToast('Error al exportar', 'error');
   }
 }
 
+/** Revisa el archivo antes de tocar nada y pide permiso para reemplazar (FR-012 a FR-014). */
 function importarJSON(file) {
   if (!file) return;
   const reader = new FileReader();
+  reader.onerror = () => mostrarToast('No se pudo leer el archivo', 'error');
   reader.onload = e => {
+    let datos;
     try {
-      const datos = migrarEstado(JSON.parse(e.target.result));
-      estado = Object.assign(crearEstadoVacio(), datos);
-      estado.meta = Object.assign({ nombre: '', logo: '', tema: 'dark' }, datos.meta);
-      aplicarPaletaCompeticion(estado.competicion);
-      guardar();
-      document.getElementById('app-header').classList.remove('hidden');
-      document.getElementById('bottom-nav').classList.remove('hidden');
-      irAFaseCorrecta();
-      mostrarToast('Torneo importado correctamente', 'success');
+      datos = JSON.parse(e.target.result);
     } catch (err) {
-      mostrarToast('Archivo JSON inválido', 'error');
+      mostrarToast('El archivo no contiene un torneo', 'error');
+      return;
     }
+    const revision = validarTorneo(datos, opcionesValidacion());
+    if (!revision.ok) { mostrarToast(revision.motivo, 'error'); return; }
+
+    const hayTorneo = estado.jugadores.length > 0;
+    if (!hayTorneo) { importarTorneoValidado(revision.torneo); return; }
+    const entrante = revision.torneo.meta.nombre || COMPETICIONES[revision.torneo.competicion].nombre;
+    mostrarOpciones({
+      titulo: '¿REEMPLAZAR EL TORNEO?',
+      mensaje: `"${entrante}" (${FASES_TEXTO[revision.torneo.fase]}) reemplazará a "${estado.meta.nombre || 'tu torneo actual'}". No se puede deshacer.`,
+      opciones: [
+        { texto: 'Exportar mi torneo actual', clase: 'btn-secondary', accion: exportarJSON, mantenerAbierto: true },
+        { texto: 'Reemplazar', clase: 'btn-danger', accion: () => importarTorneoValidado(revision.torneo) }
+      ]
+    });
   };
   reader.readAsText(file);
+}
+
+function importarTorneoValidado(torneo) {
+  const anterior = estado;
+  adoptarTorneo(torneo);
+  if (!guardar()) { estado = anterior; return; } // sin espacio: el torneo previo sigue guardado e intacto
+  aplicarTema(estado.meta.tema);
+  aplicarPaletaCompeticion(estado.competicion);
+  irAFaseCorrecta();
+  mostrarToast('Torneo importado correctamente', 'success');
+}
+
+/** Los datos guardados no se pueden usar: la app abre igual y no los borra sola (FR-017). */
+function ofrecerRecuperacion() {
+  _datosIlegibles = true;
+  mostrarOpciones({
+    titulo: 'NO PUDIMOS ABRIR TU TORNEO',
+    mensaje: 'Los datos guardados en este dispositivo están dañados o son de otra versión. Descárgalos antes de empezar de nuevo.',
+    cancelar: null,
+    opciones: [
+      { texto: 'Empezar de nuevo', clase: 'btn-danger', accion: () => mostrarOpciones({
+        titulo: '¿BORRAR LOS DATOS?',
+        mensaje: 'Se borrarán los datos que no se pudieron abrir. No se puede deshacer.',
+        opciones: [{ texto: 'Borrar y empezar', clase: 'btn-danger', accion: limpiarStorage }],
+        alCancelar: ofrecerRecuperacion
+      }) },
+      { texto: 'Descargar los datos', clase: 'btn-primary', mantenerAbierto: true,
+        accion: () => descargarTexto(localStorage.getItem(CLAVE_LS) || '', `torneo_recuperado_${Date.now()}.json`) }
+    ]
+  });
 }
 
 function copiarResumen() {
@@ -2206,6 +2471,9 @@ function copiarResumen() {
 
   if (estado.partidos_eliminacion.length > 0) {
     texto += '\n=== ELIMINACIÓN DIRECTA ===\n';
+    estado.cruces.filter(c => !c.visitanteId).forEach(c => {
+      texto += `  ${jugadorPorId(c.localId)?.nombre} — pase directo\n`;
+    });
     estado.partidos_eliminacion.filter(p => p.jugado).forEach(p => {
       const local = jugadorPorId(p.localId);
       const visitante = jugadorPorId(p.visitanteId);
@@ -2219,7 +2487,10 @@ function copiarResumen() {
   }
 
   try {
-    navigator.clipboard.writeText(texto).then(() => mostrarToast('Resumen copiado', 'success'));
+    navigator.clipboard.writeText(texto).then(
+      () => mostrarToast('Resumen copiado', 'success'),
+      () => mostrarToast('No se pudo copiar', 'error')
+    );
   } catch (e) {
     mostrarToast('No se pudo copiar', 'error');
   }
@@ -2240,34 +2511,27 @@ function escHtml(str) {
 // ── INICIALIZACIÓN ───────────────────────────────────────────
 
 function inicializar() {
-  const hayDatos = cargar();
+  const carga = cargar();
   aplicarTema(estado.meta.tema);
+  vincularEventos();
 
-  if (!hayDatos) {
+  if (carga !== 'ok') {
     // Sin torneo activo: pantalla de selección de competición (D1/FR-001)
     mostrarPantalla('competicion');
     inicializarSeleccionCompeticion();
-  } else {
-    aplicarPaletaCompeticion(estado.competicion);
-    if (estado.fase === 'setup') {
-      mostrarPantalla('setup');
-      inicializarSetup();
-    } else {
-      // Mostrar header y nav siempre que hay datos
-      document.getElementById('app-header').classList.remove('hidden');
-      document.getElementById('bottom-nav').classList.remove('hidden');
-      irAFaseCorrecta();
-      // Renderizar pantallas en background
-      if (['fase_grupos', 'clasificados', 'eliminacion', 'finalizado'].includes(estado.fase)) {
-        renderizarFaseGrupos();
-        renderizarEliminacion();
-        if (estado.fase === 'clasificados') renderizarClasificados();
-      }
-    }
+    if (carga === 'ilegible') ofrecerRecuperacion();
+    return;
   }
 
-  vincularEventos();
+  aplicarPaletaCompeticion(estado.competicion);
+  irAFaseCorrecta();
+  // Renderizar pantallas en background
+  if (['fase_grupos', 'clasificados', 'eliminacion', 'finalizado'].includes(estado.fase)) {
+    renderizarFaseGrupos();
+    renderizarEliminacion();
+  }
 }
+
 
 // ── EVENTOS ──────────────────────────────────────────────────
 
@@ -2283,11 +2547,11 @@ function vincularEventos() {
   document.getElementById('btn-volver-competicion')?.addEventListener('click', volverASeleccionCompeticion);
 
   document.getElementById('btn-jugadores-menos')?.addEventListener('click', () => {
-    if (_numJugadores > 4) { _numJugadores--; document.getElementById('input-num-jugadores').value = _numJugadores; renderizarListaJugadores(); }
+    cambiarNumJugadores(-1);
   });
 
   document.getElementById('btn-jugadores-mas')?.addEventListener('click', () => {
-    if (_numJugadores < 32) { _numJugadores++; document.getElementById('input-num-jugadores').value = _numJugadores; renderizarListaJugadores(); }
+    cambiarNumJugadores(1);
   });
 
   document.getElementById('btn-confirmar-jugadores')?.addEventListener('click', confirmarJugadores);
@@ -2324,8 +2588,14 @@ function vincularEventos() {
     if (!file) return;
     const reader = new FileReader();
     reader.onload = ev => {
+      const anterior = estado.meta.logo;
       estado.meta.logo = ev.target.result;
-      guardar();
+      if (!guardar()) {
+        // Un logo que no entra impediría guardar todo lo demás
+        estado.meta.logo = anterior;
+        mostrarToast('La imagen es demasiado grande. Usa una más pequeña.', 'error');
+        return;
+      }
       mostrarPreviewLogo(ev.target.result);
     };
     reader.readAsDataURL(file);
@@ -2363,7 +2633,7 @@ function vincularEventos() {
 
   document.getElementById('btn-add-equipo-extra')?.addEventListener('click', () => {
     const inp = document.getElementById('input-equipo-extra');
-    const val = inp.value.trim();
+    const val = inp.value.trim().slice(0, 100);
     if (val) {
       _equiposExtra.push(val);
       inp.value = '';
@@ -2378,31 +2648,15 @@ function vincularEventos() {
 
   // ── GRUPOS CONFIG ──
   document.getElementById('btn-grupos-menos')?.addEventListener('click', () => {
-    if (_numGrupos > 1) { _numGrupos--; document.getElementById('input-num-grupos').value = _numGrupos; actualizarDistribucion(); renderizarCabezas(); }
+    cambiarNumGrupos(-1);
   });
 
   document.getElementById('btn-grupos-mas')?.addEventListener('click', () => {
-    if (_numGrupos < estado.jugadores.length) { _numGrupos++; document.getElementById('input-num-grupos').value = _numGrupos; actualizarDistribucion(); renderizarCabezas(); }
+    cambiarNumGrupos(1);
   });
 
-  document.getElementById('btn-modo-sorteo')?.addEventListener('click', () => {
-    _modoSorteo = 'sorteo';
-    document.getElementById('btn-modo-sorteo').classList.add('active');
-    document.getElementById('btn-modo-manual-grupos').classList.remove('active');
-    document.getElementById('asignacion-manual-grupos').classList.add('hidden');
-    document.getElementById('btn-realizar-sorteo').innerHTML = '<i class="fa-solid fa-shuffle mr-2"></i>Realizar sorteo';
-    document.getElementById('btn-realizar-sorteo').onclick = realizarSorteo;
-  });
-
-  document.getElementById('btn-modo-manual-grupos')?.addEventListener('click', () => {
-    _modoSorteo = 'manual';
-    document.getElementById('btn-modo-manual-grupos').classList.add('active');
-    document.getElementById('btn-modo-sorteo').classList.remove('active');
-    document.getElementById('asignacion-manual-grupos').classList.remove('hidden');
-    renderizarAsignacionManual();
-    document.getElementById('btn-realizar-sorteo').innerHTML = '<i class="fa-solid fa-check mr-2"></i>Confirmar grupos';
-    document.getElementById('btn-realizar-sorteo').onclick = aplicarGruposManual;
-  });
+  document.getElementById('btn-modo-sorteo')?.addEventListener('click', () => elegirModoGrupos('sorteo'));
+  document.getElementById('btn-modo-manual-grupos')?.addEventListener('click', () => elegirModoGrupos('manual'));
 
   document.getElementById('btn-back-equipos')?.addEventListener('click', () => {
     estado.fase = 'equipos';
@@ -2410,17 +2664,15 @@ function vincularEventos() {
     inicializarEquipos();
   });
 
-  // Inicializar onclick del botón de sorteo (modo sorteo por defecto)
-  const btnSorteo = document.getElementById('btn-realizar-sorteo');
-  if (btnSorteo) btnSorteo.onclick = realizarSorteo;
-
   // ── MODAL SORTEO ──
   document.getElementById('btn-sorteo-cancelar')?.addEventListener('click', () => {
+    detenerSorteo();
     cerrarModalConAnimacion('modal-sorteo');
   });
 
   document.getElementById('modal-sorteo')?.addEventListener('click', e => {
     if (e.target === document.getElementById('modal-sorteo')) {
+      detenerSorteo();
       cerrarModalConAnimacion('modal-sorteo');
     }
   });
@@ -2456,8 +2708,6 @@ function vincularEventos() {
 
   // ── SORTEAR EQUIPOS ──
   document.getElementById('btn-sortear-equipos')?.addEventListener('click', () => {
-    // Limpiar equipos para un sorteo limpio si ya había
-    estado.jugadores.forEach(j => { j.equipo = ''; });
     mostrarAnimacionSorteoEquipos();
   });
 
@@ -2471,16 +2721,18 @@ function vincularEventos() {
     }
     cerrarModalConAnimacion('modal-sorteo-equipos');
     renderizarAsignacionEquipos();
-    mostrarToast('Equipos asignados. Confirma para continuar.', 'success');
+    avisarSiGuardado(guardar(), 'Equipos asignados. Confirma para continuar.');
   });
 
   document.getElementById('btn-sorteo-eq-cancelar')?.addEventListener('click', () => {
+    detenerSorteo();
     cerrarModalConAnimacion('modal-sorteo-equipos');
     _equiposTempSorteados = null;
   });
 
   document.getElementById('modal-sorteo-equipos')?.addEventListener('click', e => {
     if (e.target === document.getElementById('modal-sorteo-equipos')) {
+      detenerSorteo();
       cerrarModalConAnimacion('modal-sorteo-equipos');
       _equiposTempSorteados = null;
     }
@@ -2568,6 +2820,12 @@ function vincularEventos() {
     location.reload();
   });
 
+  // ── MODAL OPCIONES (spec 008) ──
+  document.addEventListener('keydown', tecladoOpciones);
+  document.getElementById('modal-opciones')?.addEventListener('click', e => {
+    if (e.target === document.getElementById('modal-opciones')) cancelarOpciones();
+  });
+
   // ── MODAL CONFIRM ──
   document.getElementById('btn-confirm-cancel')?.addEventListener('click', () => {
     cerrarModalConAnimacion('modal-confirm');
@@ -2596,5 +2854,34 @@ document.addEventListener('DOMContentLoaded', inicializar);
 // registro ni errores en consola (CLAUDE.md Principio I).
 
 if ((location.protocol === 'http:' || location.protocol === 'https:') && 'serviceWorker' in navigator) {
-  navigator.serviceWorker.register('./sw.js');
+  let actualizando = false;
+  const aviso = document.getElementById('aviso-version');
+
+  const ofrecerActualizacion = trabajador => {
+    aviso.classList.remove('hidden');
+    document.getElementById('btn-actualizar-version').onclick = () => {
+      actualizando = true;
+      trabajador.postMessage({ type: 'SKIP_WAITING' });
+    };
+  };
+  document.getElementById('btn-posponer-version').addEventListener('click', () => aviso.classList.add('hidden'));
+
+  // Solo se recarga si la persona lo pidió: nunca en medio de un partido
+  navigator.serviceWorker.addEventListener('controllerchange', () => {
+    if (actualizando) location.reload();
+  });
+
+  navigator.serviceWorker.register('./sw.js').then(registro => {
+    if (registro.waiting && navigator.serviceWorker.controller) ofrecerActualizacion(registro.waiting);
+    registro.addEventListener('updatefound', () => {
+      const nuevo = registro.installing;
+      nuevo?.addEventListener('statechange', () => {
+        if (nuevo.state === 'installed' && navigator.serviceWorker.controller) ofrecerActualizacion(nuevo);
+      });
+    });
+    // Una app instalada puede pasar días sin cerrarse: se revisa al volver a ella
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'visible') registro.update().catch(() => {});
+    });
+  }).catch(() => { /* sin service worker la app funciona igual, pero no sin conexión */ });
 }

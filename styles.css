@@ -1284,7 +1284,7 @@ body {
    primera vez desde DENTRO de otro modal ya abierto, admin-registro) —
    necesita quedar siempre por encima de cualquier otro modal-overlay,
    no solo del contenido de pantalla. */
-#modal-confirm { z-index: 70; }
+#modal-confirm, #modal-opciones { z-index: 70; }
 
 .modal-overlay.hidden { display: none; }
 
@@ -1546,6 +1546,57 @@ body {
 
 [data-theme="light"] .toast.success { border-color: color-mix(in srgb, var(--green) 40%, transparent); color: var(--green); }
 [data-theme="light"] .toast.error { border-color: color-mix(in srgb, var(--red) 40%, transparent); color: var(--red); }
+
+/* ── Aviso de versión nueva (spec 008) ── */
+.aviso-version {
+  position: fixed;
+  left: 50%;
+  bottom: calc(68px + var(--safe-bottom) + 12px);
+  transform: translateX(-50%);
+  width: min(440px, calc(100vw - 32px));
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  color: var(--white);
+  font-size: 14px;
+  font-weight: 600;
+  z-index: 55;
+  box-shadow: 0 8px 28px rgba(0,0,0,0.5);
+}
+.aviso-version.hidden { display: none; }
+.aviso-version button { flex: 1; min-height: 44px; }
+
+/* ── Lista de resultados afectados (spec 008) ── */
+.opciones-lista {
+  max-height: 32dvh;
+  overflow-y: auto;
+  margin: 0 0 16px;
+  padding: 12px 16px;
+  text-align: left;
+  font-size: 14px;
+  line-height: 1.7;
+  color: var(--white);
+  background: var(--border);
+  border-radius: 12px;
+}
+.opciones-lista.hidden { display: none; }
+#modal-opciones-acciones button:focus-visible,
+.aviso-version button:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+
+/* ── Pase directo (spec 008) ── */
+.bracket-match.bracket-pase { cursor: default; border-style: dashed; }
+.bracket-match.bracket-pase:active { transform: none; border-color: var(--border); }
+.bracket-pase-etiqueta {
+  padding: 0 14px 10px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--gray-text);
+}
+.dashboard-pases { font-size: 13px; color: var(--gray-text); margin-bottom: 8px; }
 
 /* ── Section header ── */
 .section-divider {

@@ -100,25 +100,48 @@ function calcularPosiciones(partidosGrupo, jugadoresIds) {
 
   Object.values(stats).forEach(s => { s.dg = s.gf - s.gc; });
 
-  const lista = Object.values(stats);
-  lista.sort((a, b) => {
-    if (b.pts !== a.pts) return b.pts - a.pts;
-    if (b.dg !== a.dg) return b.dg - a.dg;
-    if (b.gf !== a.gf) return b.gf - a.gf;
-    // Resultado directo
-    const directos = partidos.filter(p =>
-      (p.localId === a.id && p.visitanteId === b.id) ||
-      (p.localId === b.id && p.visitanteId === a.id)
-    );
-    if (directos.length > 0) {
-      const d = directos[0];
-      const ptsa = d.localId === a.id ? (d.golesLocal > d.golesVisitante ? 3 : d.golesLocal === d.golesVisitante ? 1 : 0) : (d.golesVisitante > d.golesLocal ? 3 : d.golesVisitante === d.golesLocal ? 1 : 0);
-      const ptsb = 3 - ptsa === 3 ? 0 : 3 - ptsa;
-      if (ptsa !== ptsb) return ptsb - ptsa;
+  const lista = jugadoresIds.map(jid => stats[jid]);
+  return ordenarPosiciones(lista, partidos);
+}
+
+/** Puntos → diferencia → goles a favor. 0 si siguen empatados. */
+function compararEstadisticas(a, b) {
+  return (b.pts - a.pts) || (b.dg - a.dg) || (b.gf - a.gf);
+}
+
+/**
+ * Ordena por criterios generales y resuelve los empates totales con una
+ * minitabla: solo los partidos jugados entre TODOS los empatados (ambos
+ * partidos en ida/vuelta). Si persiste el empate conserva el orden recibido.
+ */
+function ordenarPosiciones(lista, partidosJugados) {
+  const ordenada = [...lista].sort(compararEstadisticas);
+  const resultado = [];
+  for (let i = 0; i < ordenada.length;) {
+    let j = i + 1;
+    while (j < ordenada.length && compararEstadisticas(ordenada[i], ordenada[j]) === 0) j++;
+    const empatados = ordenada.slice(i, j);
+    if (empatados.length > 1) {
+      const ids = new Set(empatados.map(s => s.id));
+      const mini = {};
+      ids.forEach(id => { mini[id] = { pts: 0, dg: 0, gf: 0 }; });
+      partidosJugados.forEach(p => {
+        if (!ids.has(p.localId) || !ids.has(p.visitanteId)) return;
+        const l = mini[p.localId];
+        const v = mini[p.visitanteId];
+        const dif = p.golesLocal - p.golesVisitante;
+        l.gf += p.golesLocal; l.dg += dif;
+        v.gf += p.golesVisitante; v.dg -= dif;
+        if (dif > 0) l.pts += 3;
+        else if (dif < 0) v.pts += 3;
+        else { l.pts++; v.pts++; }
+      });
+      empatados.sort((a, b) => compararEstadisticas(mini[a.id], mini[b.id]));
     }
-    return 0;
-  });
-  return lista;
+    resultado.push(...empatados);
+    i = j;
+  }
+  return resultado;
 }
 
 /**
@@ -225,29 +248,179 @@ function resolverCruce(legsDelCruce, configFormato) {
   return { resuelto: false, pendiente: configFormato.penales ? 'penales' : 'manual' };
 }
 
-/**
- * Chequea si una ronda completa de eliminación ya tiene ganador definido en
- * todos sus cruces (vía `resolverCruce`, cuyo resultado queda grabado como
- * `ganadorId` en el último leg de cada cruce) y, de ser así, devuelve los
- * ganadores en orden de cruce para que el llamador arme la siguiente ronda.
- *
- * @param {partido[]} partidosRonda Todos los partidos de la ronda actual.
- * @returns {{completo:boolean, ganadoresIds?:string[]}}
- */
-function avanzarEliminacion(partidosRonda) {
-  const porCruce = {};
-  partidosRonda.forEach(p => {
-    (porCruce[p.cruceId] = porCruce[p.cruceId] || []).push(p);
-  });
+// ── Armado del cuadro con pases directos ────────────────────────
 
-  const ganadoresIds = [];
-  for (const cruceId of Object.keys(porCruce)) {
-    const legs = porCruce[cruceId].sort((a, b) => (a.leg || 1) - (b.leg || 1));
-    const ultimoLeg = legs[legs.length - 1];
-    if (!ultimoLeg.jugado || !ultimoLeg.ganadorId) return { completo: false };
-    ganadoresIds.push(ultimoLeg.ganadorId);
+/** Menor potencia de dos que alcanza para `n` participantes (mínimo 2). */
+function tamanoCuadro(n) {
+  let t = 2;
+  while (t < n) t *= 2;
+  return t;
+}
+
+/**
+ * Propone la primera ronda con siembra estándar: el mejor contra el peor y
+ * los dos primeros en mitades opuestas. Los lugares que sobran son pases
+ * directos (visitanteId null) para los mejor ubicados.
+ *
+ * @param {string[]} idsOrdenados Clasificados, del mejor al peor.
+ * @returns {{localId:string, visitanteId:string|null}[]} en orden de posición
+ */
+function proponerCruces(idsOrdenados) {
+  const tamano = tamanoCuadro(idsOrdenados.length);
+  let siembra = [1, 2];
+  while (siembra.length < tamano) {
+    const suma = siembra.length * 2 + 1;
+    siembra = siembra.flatMap(n => [n, suma - n]);
   }
-  return { completo: true, ganadoresIds };
+  const cruces = [];
+  for (let i = 0; i < tamano; i += 2) {
+    const [mejor, peor] = [siembra[i], siembra[i + 1]].sort((a, b) => a - b);
+    cruces.push({ localId: idsOrdenados[mejor - 1], visitanteId: idsOrdenados[peor - 1] || null });
+  }
+  return cruces;
+}
+
+/**
+ * @param {{localId:string|null, visitanteId:string|null}[]} cruces
+ * @param {string[]} clasificados
+ * @returns {{valido:boolean, motivo?:'incompleto'|'repetido'|'ausente'|'cantidad'}}
+ */
+function validarCruces(cruces, clasificados) {
+  if (cruces.length !== tamanoCuadro(clasificados.length) / 2) return { valido: false, motivo: 'cantidad' };
+  const usados = [];
+  for (const c of cruces) {
+    if (!c.localId) return { valido: false, motivo: 'incompleto' };
+    usados.push(c.localId);
+    if (c.visitanteId) usados.push(c.visitanteId);
+  }
+  if (new Set(usados).size !== usados.length) return { valido: false, motivo: 'repetido' };
+  if (usados.length !== clasificados.length || clasificados.some(id => !usados.includes(id))) {
+    return { valido: false, motivo: 'ausente' };
+  }
+  return { valido: true };
+}
+
+// ── Cuadro completo a partir de los resultados ──────────────────
+
+function legsOrdenados(partidos, cruceId) {
+  return partidos.filter(p => p.cruceId === cruceId).sort((a, b) => (a.leg || 1) - (b.leg || 1));
+}
+
+/**
+ * Completa `cruces` para datos que solo guardaban la primera ronda: deduce los
+ * cruces de cada ronda del orden en que se guardaron sus partidos.
+ */
+function completarCruces(cruces, partidos) {
+  const porId = new Map(cruces.map(c => [c.id, { ...c, ronda: c.ronda || 0 }]));
+  const cuenta = {};
+  porId.forEach(c => {
+    if (typeof c.posicion !== 'number') c.posicion = cuenta[c.ronda] || 0;
+    cuenta[c.ronda] = Math.max(cuenta[c.ronda] || 0, c.posicion + 1);
+  });
+  partidos.forEach(p => {
+    if (porId.has(p.cruceId)) return;
+    const posicion = cuenta[p.ronda] || 0;
+    cuenta[p.ronda] = posicion + 1;
+    porId.set(p.cruceId, { id: p.cruceId, ronda: p.ronda, posicion, localId: p.localId, visitanteId: p.visitanteId });
+  });
+  return [...porId.values()].sort((a, b) => a.ronda - b.ronda || a.posicion - b.posicion);
+}
+
+/**
+ * Recalcula TODO el cuadro desde la primera ronda. No modifica lo que recibe.
+ * Conserva cada cruce cuyos participantes no cambiaron y descarta el resto,
+ * por lo que sirve igual para avanzar, corregir y previsualizar.
+ *
+ * @param {object[]} cruces
+ * @param {partido[]} partidos
+ * @param {{eliminacion:string, final?:string, penales:boolean}} formato
+ * @returns {{cruces:object[], partidos:partido[], campeon:string|null, descartados:partido[]}}
+ *   `descartados`: partidos con resultado que dejan de valer.
+ */
+function reconstruirCuadro(cruces, partidos, formato) {
+  const previos = completarCruces(cruces, partidos);
+  const copia = partidos.map(p => ({ ...p }));
+  const nuevosCruces = [];
+  const nuevosPartidos = [];
+  let campeon = null;
+  let ronda = 0;
+  let actuales = previos.filter(c => c.ronda === 0);
+
+  while (actuales.length > 0) {
+    const ganadores = [];
+    for (const cruce of actuales) {
+      nuevosCruces.push(cruce);
+      if (!cruce.visitanteId) { ganadores.push(cruce.localId); continue; }
+      const legs = legsOrdenados(copia, cruce.id);
+      nuevosPartidos.push(...legs);
+      const ultimo = legs[legs.length - 1];
+      legs.forEach(l => {
+        l.ganadorId = null;
+        if (l !== ultimo) { l.desempateGanadorId = null; l.desempateTipo = null; }
+      });
+      // El desempate solo vale si el global sigue empatado
+      const sinDesempate = legs.map(l => ({ ...l, desempateGanadorId: null }));
+      if (resolverCruce(sinDesempate, formato).resuelto) {
+        ultimo.desempateGanadorId = null;
+        ultimo.desempateTipo = null;
+      }
+      const res = resolverCruce(legs, formato);
+      if (res.resuelto) ultimo.ganadorId = res.ganadorId;
+      ganadores.push(res.resuelto ? res.ganadorId : null);
+    }
+    if (ganadores.includes(null)) break;
+    if (ganadores.length === 1) { campeon = ganadores[0]; break; }
+
+    ronda++;
+    const siguientes = [];
+    const total = Math.ceil(ganadores.length / 2);
+    for (let pos = 0; pos < total; pos++) {
+      const localId = ganadores[pos * 2];
+      const visitanteId = ganadores[pos * 2 + 1] || null;
+      // Se busca por participantes: los datos antiguos podían omitir cruces
+      const igual = previos.find(c => c.ronda === ronda && c.localId === localId && (c.visitanteId || null) === visitanteId);
+      if (igual) { siguientes.push({ ...igual, posicion: pos }); continue; }
+      const nuevo = { id: nuevoId(), ronda, posicion: pos, localId, visitanteId };
+      siguientes.push(nuevo);
+      if (visitanteId) {
+        const tipo = total === 1 && formato.final && formato.final !== 'heredar' ? formato.final : formato.eliminacion;
+        copia.push(...generarPartidosEliminacion([nuevo], ronda, tipo));
+      }
+    }
+    actuales = siguientes;
+  }
+
+  const vigentes = new Set(nuevosPartidos.map(p => p.id));
+  const descartados = partidos.filter(p => p.jugado && !vigentes.has(p.id));
+  return { cruces: nuevosCruces, partidos: nuevosPartidos, campeon, descartados };
+}
+
+/** true si las rondas guardadas o el campeón no corresponden a los resultados. */
+function cuadroIncoherente(cruces, partidos, campeon, formato) {
+  if (partidos.length === 0 && cruces.length === 0) return false;
+  const r = reconstruirCuadro(cruces, partidos, formato);
+  if ((r.campeon || null) !== (campeon || null) || r.descartados.length > 0) return true;
+  const antes = new Set(completarCruces(cruces, partidos).map(c => c.id));
+  return r.cruces.some(c => !antes.has(c.id));
+}
+
+// ── Reparto en grupos ───────────────────────────────────────────
+
+/**
+ * Reparte jugadores ya mezclados en grupos cuyo tamaño difiere como máximo en
+ * uno, respetando las cabezas de grupo.
+ * @param {string[]} ids Todos los jugadores, incluidas las cabezas.
+ * @param {number} numGrupos
+ * @param {Object<number,string>} cabezas índice de grupo → id
+ * @returns {string[][]}
+ */
+function repartirEnGrupos(ids, numGrupos, cabezas = {}) {
+  const grupos = Array.from({ length: numGrupos }, (_, g) => (cabezas[g] ? [cabezas[g]] : []));
+  const fijos = new Set(Object.values(cabezas));
+  ids.filter(id => !fijos.has(id)).forEach(id => {
+    grupos.reduce((menor, g) => (g.length < menor.length ? g : menor)).push(id);
+  });
+  return grupos;
 }
 
 // ── Nombres de ronda (terminología genérica de bracket, no de competición) ─

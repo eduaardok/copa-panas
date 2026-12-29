@@ -4,15 +4,19 @@
 // Restricciones no negociables (ver plan.md / CLAUDE.md Principio I):
 // - Rutas siempre relativas al scope de registro (el sitio se sirve bajo un subpath en
 //   GitHub Pages) — nunca con "/" inicial, nunca el nombre del repositorio.
-// - Sin skipWaiting() ni clients.claim(): una versión nueva no debe interrumpir un torneo
-//   en curso ya abierto en una pestaña.
+// - Una versión nueva no interrumpe un torneo abierto: queda en espera y solo se activa
+//   cuando la persona lo acepta (mensaje SKIP_WAITING, spec 008) o al cerrar la app.
 
-const CACHE_NAME = 'copa-panas-v1';
+// Huella del contenido de SHELL_LOCAL. Si cambia un archivo y no la huella, las apps ya
+// guardadas nunca reciben el cambio. `node tests/huella.mjs` la actualiza y las pruebas la revisan.
+const HUELLA = 'e6b9f310';
+const CACHE_NAME = `copa-panas-${HUELLA}`;
 
 const SHELL_LOCAL = [
   './index.html',
   './styles.css',
   './motor.js',
+  './validacion.js',
   './competiciones.js',
   './app.js',
   './manifest.json',
@@ -68,7 +72,8 @@ self.addEventListener('install', event => {
   event.waitUntil((async () => {
     const cache = await caches.open(CACHE_NAME);
     const rutasAbsolutas = SHELL_LOCAL.map(ruta => new URL(ruta, self.registration.scope).toString());
-    await cache.addAll(rutasAbsolutas);
+    // 'reload' evita guardar una copia vieja de la caché HTTP del navegador
+    await cache.addAll(rutasAbsolutas.map(url => new Request(url, { cache: 'reload' })));
     await Promise.allSettled(EXTERNOS.map(url => precachearExterno(cache, url)));
   })());
 });
@@ -79,6 +84,10 @@ self.addEventListener('activate', event => {
       Promise.all(keys.filter(k => k !== CACHE_NAME).map(k => caches.delete(k)))
     )
   );
+});
+
+self.addEventListener('message', event => {
+  if (event.data && event.data.type === 'SKIP_WAITING') self.skipWaiting();
 });
 
 self.addEventListener('fetch', event => {
