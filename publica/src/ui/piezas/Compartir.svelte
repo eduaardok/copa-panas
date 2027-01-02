@@ -46,6 +46,6 @@
         <div class="fila"><button class="boton crece" type="button" onclick={() => copiar(e.url)}>Copiar</button><button class="boton crece" type="button" onclick={() => enviar(e.url)}>Enviar</button></div>
       </div>
     {/each}
-    <button class="boton peligro" type="button" disabled={ocupado} onclick={parar}>Dejar de compartir</button>
+    <button class="boton peligro al-inicio" type="button" disabled={ocupado} onclick={parar}>Dejar de compartir</button>
   </div>
 {/if}

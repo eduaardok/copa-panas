@@ -31,18 +31,21 @@
     return () => { vivo = false; clearInterval(reloj); document.removeEventListener('visibilitychange', pedir); };
   });
 </script>
-{#if error}<p class="nota mal" role="status" style="margin-bottom:16px">{error}</p>{/if}
+{#if error}<p class="nota mal aviso" role="status">{error}</p>{/if}
 {#if t}
   {const a = $derived(avance(t))}
-  <div class="pila-s" style="margin-bottom:24px"><h1 class="marcador entera">{t.nombre}</h1><p class="suave">{FASES[t.fase]}{a.total ? `, ${a.jugados} de ${a.total} partidos` : ''}. Se actualiza solo.</p></div>
+  <div class="pila-s presentacion"><h1 class="entera">{t.nombre}</h1><p class="suave">{FASES[t.fase]}{a.total ? `, ${a.jugados} de ${a.total} partidos` : ''}. Se actualiza solo.</p></div>
   {#if actual === (usaCuadro(t.config) ? 'llave' : 'grupos')}<Campeon {t} soloLectura />{/if}
   {#if t.fase === 'preparacion'}<p class="nota">El torneo todavía no empieza. {t.jugadores.length} jugadores anotados.</p>
   {:else}
     {#if usaGrupos(t.config) && usaCuadro(t.config)}
-      <div class="opciones" role="group" aria-label="Vista" style="margin-bottom:24px">
+      <div class="opciones elegir vistas" role="group" aria-label="Vista">
         {#each [['grupos', 'Partidos'], ['llave', 'Llave']] as const as [v, texto]}<label><input type="radio" name="vista" checked={actual === v} onchange={() => { vista = v; }} /><span>{texto}</span></label>{/each}
       </div>
     {/if}
     {#if usaGrupos(t.config) && actual === 'grupos'}<Grupos {t} soloLectura />{:else}<Llave {t} soloLectura />{/if}
   {/if}
 {:else if !error}<p class="suave" role="status">Cargando el torneo…</p>{/if}
+<style>
+.aviso { margin-bottom: var(--e4); } .presentacion { margin-bottom: 40px; } .vistas { margin-bottom: 40px; }
+</style>

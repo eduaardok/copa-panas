@@ -6,6 +6,7 @@
   import { ir } from '../ruta.svelte';
   import Compartir from '../piezas/Compartir.svelte';
   import EditorEstilo from '../piezas/EditorEstilo.svelte';
+  import Escudo from '../piezas/Escudo.svelte';
   let { r }: { r: Registro } = $props();
   const t = $derived(r.torneo);
   async function copiar() {
@@ -16,6 +17,7 @@
 <div class="lados">
   <section class="pila"><h2>Compartir</h2><Compartir {r} /></section>
   <section class="pila"><h2>Apariencia</h2>
+    <div class="fila muestra"><Escudo estilo={t.estilo} nombre={t.nombre} tam={88} /><strong class="marcador entera">{t.nombre || 'Sin nombre'}</strong></div>
     <label class="campo"><span>Nombre del torneo</span><input class="entrada" maxlength={LIMITES.nombreTorneo} value={t.nombre} oninput={e => modificar(t.id, x => ({ ...x, nombre: e.currentTarget.value }))} /></label>
     <EditorEstilo estilo={t.estilo} cambiar={estilo => modificar(t.id, x => ({ ...x, estilo }))} /></section>
   <section class="pila"><h2>Más</h2>
@@ -26,4 +28,7 @@
       <button class="boton" type="button" onclick={() => exportar(t)}>Exportar archivo</button>
     </div></section>
 </div>
-<style>.lados { display: grid; gap: 40px; } @media (min-width: 1024px) { .lados { grid-template-columns: repeat(2, minmax(0,1fr)); gap: 48px; align-items: start; } }</style>
+<style>
+.lados { display: grid; gap: var(--e7); } .muestra strong { font-size: 2.25rem; min-width: 0; }
+  @media (min-width: 1024px) { .lados { grid-template-columns: repeat(2, minmax(0,1fr)); gap: var(--e7) 64px; align-items: start; } }
+</style>
