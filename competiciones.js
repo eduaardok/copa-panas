@@ -52,7 +52,7 @@ const COMPETICIONES = {
       '--accent': '#e0182d',
       '--blue': '#0052c8',
       '--green': '#00a64e',
-      '--gold': '#c9a84c'
+      '--gold': '#fac21e'
     },
 
     // Strings de UI específicos de esta competición. Inventario resultado de
@@ -64,13 +64,13 @@ const COMPETICIONES = {
     textos: {
       // Header (app.js actualizarHeader) y pantalla de setup: nombre a mostrar
       // cuando el torneo activo todavía no tiene estado.meta.nombre propio.
-      tituloTorneoDefault: 'MUNDIAL',
+      tituloTorneoDefault: 'Mundial',
 
       // Subtítulo de "ASIGNAR EQUIPOS" (index.html:160). {NOMBRE} → nombre de la competición.
       textoAsignarEquipos: 'Elige cómo asignar los equipos de {NOMBRE}',
 
       // Modal de sorteo de equipos (mostrarAnimacionSorteoEquipos).
-      tituloSorteoEquipos: 'SORTEANDO EQUIPOS',
+      tituloSorteoEquipos: 'Sorteando equipos',
       subtituloSorteoEquipos: 'Asignando equipos de {NOMBRE}...',
 
       // Nombre por defecto (slug) usado al exportar el torneo a JSON cuando
@@ -110,16 +110,16 @@ const COMPETICIONES = {
     // llevaba antes venía de reusar por error el rol semántico --red
     // (rojo-eliminación/errores de toda la app, no un color de marca).
     paletaCSS: {
-      '--accent': '#c0c4cc',
-      '--blue': '#0e1e5b',
+      '--accent': '#8a93a3',
+      '--blue': '#2746b8',
       '--gold': '#c0c4cc'
     },
 
     // Mismas 6 claves que Mundial, mismo patrón de textos (spec 002 research.md §3).
     textos: {
-      tituloTorneoDefault: 'CHAMPIONS LEAGUE',
+      tituloTorneoDefault: 'Champions League',
       textoAsignarEquipos: 'Elige cómo asignar los clubes de {NOMBRE}',
-      tituloSorteoEquipos: 'SORTEANDO CLUBES',
+      tituloSorteoEquipos: 'Sorteando clubes',
       subtituloSorteoEquipos: 'Asignando clubes de {NOMBRE}...',
       nombreExportDefault: 'champions',
       nombreResumenDefault: 'Torneo Champions'
@@ -145,18 +145,9 @@ function aplicarPaletaCompeticion(competicionId) {
     document.documentElement.style.setProperty(variable, valor);
   });
 
-  // Franja del header: solo usa colores que la competición define como propios
-  // (comp.paletaCSS), nunca el fallback compartido de --green — ese fallback
-  // es un verde semántico ("fase de grupos/éxito"), no una decisión de marca,
-  // y mezclarlo ahí le da a competiciones sin verde propio (ej. Champions) una
-  // franja con un color que no pertenece a su paleta.
-  const accent = comp.paletaCSS['--accent'];
-  const blue = comp.paletaCSS['--blue'];
-  const green = comp.paletaCSS['--green'];
-  const franja = green
-    ? `linear-gradient(90deg, ${accent} 0%, ${blue} 50%, ${green} 100%)`
-    : `linear-gradient(90deg, ${accent} 0%, ${blue} 100%)`;
-  document.documentElement.style.setProperty('--header-stripe', franja);
+  // Franjas de la cabecera y del campeón (spec 016): los dos colores de la competición.
+  document.documentElement.style.setProperty('--franja-1', comp.paletaCSS['--blue']);
+  document.documentElement.style.setProperty('--franja-2', comp.paletaCSS['--accent']);
 }
 
 /** Resuelve un texto de competición reemplazando el placeholder {NOMBRE}. */

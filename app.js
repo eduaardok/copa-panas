@@ -230,7 +230,7 @@ function abrirModalAdminRegistro() {
   const registro = cargarJugadoresConocidos();
 
   if (registro.length === 0) {
-    cont.innerHTML = '<p class="text-sm text-center py-4" style="color:var(--gray-text)">Todavía no hay jugadores en el registro.</p>';
+    cont.innerHTML = '<p class="text-sm text-center py-4 suave">Todavía no hay jugadores en el registro.</p>';
   } else {
     registro.forEach(entrada => cont.appendChild(crearFilaAdminRegistro(entrada)));
   }
@@ -322,7 +322,7 @@ function borrarEntradaRegistro(nombreNormalizado) {
   const nombre = entrada ? entrada.nombre : 'este jugador';
 
   mostrarConfirm(
-    '¿BORRAR JUGADOR?',
+    '¿Borrar jugador?',
     `Se eliminará "${nombre}" del registro. Esta acción no se puede deshacer.`,
     () => {
       const actualizado = cargarJugadoresConocidos().filter(j => j.nombreNormalizado !== nombreNormalizado);
@@ -394,7 +394,7 @@ function aplicarTema(tema) {
   document.documentElement.setAttribute('data-theme', tema);
   const icon = document.querySelector('#btn-theme-toggle i');
   if (icon) {
-    icon.className = tema === 'dark' ? 'fa-solid fa-moon text-gold' : 'fa-solid fa-sun text-gold';
+    icon.className = tema === 'dark' ? 'fa-solid fa-moon' : 'fa-solid fa-sun';
   }
   const toggle = document.getElementById('btn-theme-config');
   if (toggle) toggle.setAttribute('aria-checked', tema === 'dark' ? 'true' : 'false');
@@ -413,7 +413,7 @@ function mostrarPantalla(nombre) {
   const target = document.getElementById(`screen-${nombre}`);
   if (target) {
     target.classList.add('active');
-    window.scrollTo({ top: 0, behavior: 'smooth' });
+    window.scrollTo(0, 0);
   }
 
   // Nav tabs
@@ -443,7 +443,10 @@ function mostrarPantalla(nombre) {
 
 function actualizarNavTab(tab) {
   document.querySelectorAll('.nav-tab').forEach(btn => {
-    btn.classList.toggle('active', btn.dataset.tab === tab);
+    const activa = btn.dataset.tab === tab;
+    btn.classList.toggle('active', activa);
+    if (activa) btn.setAttribute('aria-current', 'page');
+    else btn.removeAttribute('aria-current');
   });
 }
 
@@ -452,8 +455,12 @@ function actualizarHeader() {
   const fase = document.getElementById('header-phase');
   const logoWrap = document.getElementById('header-logo-wrap');
   const logoImg = document.getElementById('header-logo');
+  const escudo = document.getElementById('header-escudo');
+  if (escudo) {
+    escudo.innerHTML = estado.competicion && !estado.meta.logo ? escudoHTML(estado.competicion, 40) : '';
+  }
 
-  if (titulo) titulo.textContent = estado.meta.nombre || (estado.competicion ? COMPETICIONES[estado.competicion].textos.tituloTorneoDefault : 'COPA PANAS');
+  if (titulo) titulo.textContent = estado.meta.nombre || (estado.competicion ? COMPETICIONES[estado.competicion].textos.tituloTorneoDefault : 'Copa Panas');
   if (fase) fase.textContent = FASES_TEXTO[estado.fase] || '';
 
   if (logoImg && estado.meta.logo) {
@@ -495,12 +502,69 @@ function avisarCuadroIncoherente() {
   if (!cuadroIncoherente(estado.cruces, estado.partidos_eliminacion, estado.campeon, estado.configFormato)) return;
   const marcarAvisado = () => { estado.meta.avisoCuadro = true; guardar(); };
   mostrarOpciones({
-    titulo: 'REVISA LA ELIMINACIÓN',
+    titulo: 'Revisa la eliminación',
     mensaje: 'Una versión anterior de la app dejó cruces que no coinciden con los resultados. Puedes dejar el torneo como está o volver a definir los clasificados, lo que borra la eliminación.',
     opciones: [{ texto: 'Volver a definir clasificados', clase: 'btn-danger', accion: () => { marcarAvisado(); volverADefinirClasificados(); } }],
     cancelar: 'Dejar como está',
     alCancelar: marcarAvisado
   });
+}
+
+// ── Piezas visuales compartidas (spec 016) ───────────────────
+
+let _numEscudo = 0;
+
+/** Escudo con los colores de la competición. El texto al lado ya dice el nombre. */
+function escudoHTML(competicionId, tam) {
+  const { nombre, paletaCSS } = COMPETICIONES[competicionId];
+  const id = `escudo-${++_numEscudo}`;
+  const forma = 'M5 3h38v23c0 10-8 15.5-19 20C13 41.5 5 36 5 26V3Z';
+  return `<svg class="escudo" width="${tam}" height="${tam}" viewBox="0 0 48 48" aria-hidden="true">
+    <defs><clipPath id="${id}"><path d="${forma}"/></clipPath></defs>
+    <g clip-path="url(#${id})"><path fill="${paletaCSS['--blue']}" d="M0 0h48v48H0z"/><path fill="${paletaCSS['--accent']}" d="M39 0h6L36.5 48h-6z"/><path fill="${paletaCSS['--gold']}" d="M46 0h6l-8.5 48h-6z"/></g>
+    <path d="${forma}" fill="none" stroke="var(--contorno, var(--texto))" stroke-width="2.5"/>
+    <text x="19" y="31" text-anchor="middle" fill="#fff">${escHtml(nombre[0])}</text>
+  </svg>`;
+}
+
+/** Marca una opción elegida para la vista y para los lectores de pantalla. */
+function marcarActivo(el, activo) {
+  if (!el) return;
+  el.classList.toggle('active', activo);
+  el.setAttribute('aria-pressed', String(activo));
+}
+
+/** Contenido de la fila de un partido; lo usan la fase de grupos y el resumen. */
+function filaPartidoHTML(p) {
+  // En grupos gana quien hizo más goles; en eliminación, quien pasó de ronda
+  const ganador = p.grupoId
+    ? (p.golesLocal > p.golesVisitante && p.localId) || (p.golesVisitante > p.golesLocal && p.visitanteId) || null
+    : p.ganadorId;
+  const ganaLocal = p.jugado && ganador === p.localId;
+  const ganaVisitante = p.jugado && ganador === p.visitanteId;
+  const lado = (id, clase, gana) => {
+    const j = jugadorPorId(id);
+    return `<span class="match-player ${clase} ${p.jugado && !gana && ganador ? 'pierde' : ''}">
+      <span class="match-player-name">${gana ? '<i class="fa-solid fa-check" aria-hidden="true"></i><span class="oculto-visual">Ganó</span> ' : ''}${escHtml(j?.nombre || '?')}</span>
+      <span class="equipo">${escHtml(j?.equipo || '')}</span>
+    </span>`;
+  };
+  const centro = p.jugado
+    ? `<span class="match-score titulo"><span class="${ganaLocal ? 'gana' : ''}">${p.golesLocal}</span><span class="guion" aria-hidden="true"></span><span class="${ganaVisitante ? 'gana' : ''}">${p.golesVisitante}</span></span>`
+    : null;
+  return { local: lado(p.localId, '', ganaLocal), centro, visitante: lado(p.visitanteId, 'der', ganaVisitante) };
+}
+
+/** Póster del campeón: el nombre se ajusta a su palabra más larga para no partirse. */
+function posterCampeonHTML(campeon) {
+  const nombre = campeon?.nombre || '?';
+  const largo = Math.max(4, ...nombre.split(/\s+/).map(x => x.length));
+  return `<section class="campeon" aria-label="Campeón">
+    <div class="gala" aria-hidden="true"><i></i><i></i>
+      <svg viewBox="0 0 200 200"><g transform="translate(17 0) skewX(-10)"><path fill-rule="evenodd" fill="currentColor" d="M50 10h100v18h38v26c0 30-18 50-45 53-6 9-14 16-25 20v27h22v20h12v18H48v-18h12v-20h22v-27c-11-4-19-11-25-20C30 104 12 84 12 54V28h38V10Zm0 38H32v8c0 13 6 23 18 28V48Zm100 0v36c12-5 18-15 18-28v-8h-18Z"/><path fill="var(--gold)" d="M66 24h13v48c0 12 3 21 9 29-14-5-22-17-22-32V24Z"/></g></svg>
+    </div>
+    <div class="quien"><h2 class="titulo" style="--n:${largo}">${escHtml(nombre)}</h2><p>${campeon?.equipo ? `Campeón con ${escHtml(campeon.equipo)}` : 'Campeón del torneo'}</p></div>
+  </section>`;
 }
 
 // ── PANTALLA -1 — SELECCIÓN DE COMPETICIÓN (D1/FR-001) ───────
@@ -510,14 +574,14 @@ function inicializarSeleccionCompeticion() {
   if (!container) return;
   container.innerHTML = '';
   Object.values(COMPETICIONES).forEach(comp => {
-    const acento = comp.paletaCSS['--gold'] ?? FALLBACK_PALETA['--gold'];
     const btn = document.createElement('button');
+    btn.type = 'button';
     btn.className = 'competicion-card';
     btn.dataset.competicionId = comp.id;
-    btn.style.setProperty('--card-accent', acento);
     btn.innerHTML = `
-      <i class="fa-solid fa-trophy text-3xl mb-2" style="color: var(--card-accent)"></i>
-      <span class="font-bebas tracking-wider text-center leading-tight" style="font-size: clamp(15px, 5vw, 24px);">${escHtml(comp.nombre)}</span>
+      ${escudoHTML(comp.id, 60)}
+      <span class="titulo">${escHtml(comp.nombre)}</span>
+      <i class="fa-solid fa-chevron-right" aria-hidden="true"></i>
     `;
     btn.addEventListener('click', () => elegirCompeticion(comp.id));
     container.appendChild(btn);
@@ -734,7 +798,7 @@ function inicializarSetup() {
 function seleccionarFormatoUI(prefijo, valor) {
   const idSufijo = valor === 'ida_vuelta' ? 'ida-vuelta' : (valor === 'heredar' ? 'heredar' : 'unico');
   ['unico', 'ida-vuelta', 'heredar'].forEach(v => {
-    document.getElementById(`btn-formato-${prefijo}-${v}`)?.classList.toggle('active', v === idSufijo);
+    marcarActivo(document.getElementById(`btn-formato-${prefijo}-${v}`), v === idSufijo);
   });
 }
 
@@ -744,12 +808,13 @@ function crearFilaJugador(index, nombreInicial) {
   row.className = 'jugador-row';
   row.dataset.index = index;
   row.innerHTML = `
-    <div class="jugador-num">#${index + 1}</div>
+    <div class="jugador-num titulo" aria-hidden="true">${index + 1}</div>
     <div class="jugador-input-wrap flex-1">
       <input
         type="text"
         class="jugador-input w-full"
         placeholder="Nombre del jugador"
+        aria-label="Jugador ${index + 1}"
         maxlength="20"
         autocomplete="off"
         data-index="${index}"
@@ -898,15 +963,18 @@ function abrirModalImportarJugadores() {
   cont.innerHTML = '';
 
   if (disponibles.length === 0) {
-    cont.innerHTML = '<p class="text-sm text-center py-4" style="color:var(--gray-text)">No hay jugadores nuevos para importar.</p>';
+    cont.innerHTML = '<p class="text-sm text-center py-4 suave">No hay jugadores nuevos para importar.</p>';
   } else {
     disponibles.forEach(j => {
-      const row = document.createElement('div');
+      const row = document.createElement('button');
+      row.type = 'button';
       row.className = 'clasificado-row';
+      row.setAttribute('role', 'checkbox');
+      row.setAttribute('aria-checked', 'false');
       row.dataset.nombreNormalizado = j.nombreNormalizado;
       row.innerHTML = `
-        <div class="cl-check"><i class="fa-solid fa-check"></i></div>
-        <div class="cl-info"><div class="cl-nombre">${escHtml(j.nombre)}</div></div>
+        <span class="cl-check" aria-hidden="true"><i class="fa-solid fa-check"></i></span>
+        <span class="cl-info"><span class="cl-nombre">${escHtml(j.nombre)}</span></span>
       `;
       row.addEventListener('click', () => toggleImportJugador(j.nombreNormalizado, row));
       cont.appendChild(row);
@@ -916,13 +984,19 @@ function abrirModalImportarJugadores() {
   document.getElementById('modal-importar-jugadores').classList.remove('hidden');
 }
 
+/** Fila que se marca y desmarca, como una casilla. */
+function marcarFila(row, elegida) {
+  row.classList.toggle('selected', elegida);
+  row.setAttribute('aria-checked', String(elegida));
+}
+
 function toggleImportJugador(nombreNormalizado, row) {
   if (_seleccionadosImport.has(nombreNormalizado)) {
     _seleccionadosImport.delete(nombreNormalizado);
   } else {
     _seleccionadosImport.add(nombreNormalizado);
   }
-  row.classList.toggle('selected', _seleccionadosImport.has(nombreNormalizado));
+  marcarFila(row, _seleccionadosImport.has(nombreNormalizado));
 }
 
 function cerrarModalImportarJugadores() {
@@ -994,8 +1068,8 @@ function inicializarEquipos() {
   _equiposTempSorteados = null;
   _modoEquipos = 'aleatorio';
   // No limpiar equipos ya sorteados si volvemos atrás con datos
-  document.getElementById('btn-modo-aleatorio').classList.add('active');
-  document.getElementById('btn-modo-manual').classList.remove('active');
+  marcarActivo(document.getElementById('btn-modo-aleatorio'), true);
+  marcarActivo(document.getElementById('btn-modo-manual'), false);
   const subtitulo = document.getElementById('equipos-subtitulo');
   if (subtitulo) subtitulo.textContent = textoCompeticion(estado.competicion, 'textoAsignarEquipos');
   renderizarAsignacionEquipos();
@@ -1020,8 +1094,8 @@ function renderizarAsignacionEquipos() {
         <span class="jugador-label">${escHtml(j.nombre)}</span>
         <span class="equipo-assigned-badge ${tieneSorteo ? 'sorteado' : ''}">
           ${tieneSorteo
-            ? `<i class="fa-solid fa-shield-halved mr-1"></i>${escHtml(j.equipo)}`
-            : `<i class="fa-solid fa-question mr-1"></i>Sin sortear`}
+            ? escHtml(j.equipo)
+            : 'Sin sortear'}
         </span>
       `;
       container.appendChild(row);
@@ -1036,7 +1110,7 @@ function renderizarAsignacionEquipos() {
       ).join('');
       row.innerHTML = `
         <span class="jugador-label">${escHtml(j.nombre)}</span>
-        <select class="equipo-select" data-jugador-id="${escHtml(j.id)}">
+        <select class="equipo-select" data-jugador-id="${escHtml(j.id)}" aria-label="Equipo de ${escHtml(j.nombre)}">
           <option value="">— Elegir —</option>
           ${options}
         </select>
@@ -1084,7 +1158,7 @@ function mostrarAnimacionSorteoEquipos() {
   _intervaloSorteo = setInterval(() => {
     if (i >= estado.jugadores.length) {
       detenerSorteo();
-      msg.textContent = 'SORTEO COMPLETADO';
+      msg.textContent = 'Sorteo listo';
       sub.textContent = `${estado.jugadores.length} equipos asignados`;
       btnConfirmar.classList.remove('hidden');
       btnRepetir.classList.remove('hidden');
@@ -1099,15 +1173,13 @@ function mostrarAnimacionSorteoEquipos() {
     const item = document.createElement('div');
     item.className = 'sorteo-jugador-item';
     item.innerHTML = `
-      <div>
-        <div class="font-semibold text-sm">${escHtml(j.nombre)}</div>
-      </div>
-      <span class="sorteo-equipo-badge"><i class="fa-solid fa-shield-halved mr-1"></i>${escHtml(equipo)}</span>
+      <span class="nombre">${escHtml(j.nombre)}</span>
+      <span class="titulo">${escHtml(equipo)}</span>
     `;
     resultado.appendChild(item);
     resultado.scrollTop = resultado.scrollHeight;
     i++;
-  }, movimientoReducido() ? 0 : 180);
+  }, movimientoReducido() ? 0 : Math.min(180, 2400 / estado.jugadores.length));
 }
 
 function confirmarEquipos() {
@@ -1122,8 +1194,8 @@ function confirmarEquipos() {
     const selects = document.querySelectorAll('.equipo-select');
     let ok = true;
     selects.forEach(sel => {
-      if (!sel.value) { sel.style.borderColor = 'var(--red)'; ok = false; }
-      else sel.style.borderColor = '';
+      sel.classList.toggle('error', !sel.value);
+      if (!sel.value) ok = false;
     });
     if (!ok) { mostrarToast('Asigna un equipo a cada jugador', 'error'); return; }
 
@@ -1155,16 +1227,15 @@ function inicializarGruposConfig() {
 
   const sugerenciaEl = document.getElementById('sugerencia-grupos');
   sugerenciaEl.innerHTML = `
-    <i class="fa-solid fa-lightbulb mr-2"></i>
-    <strong>${total} jugadores</strong> — se sugiere ${_numGrupos} grupo(s) de ~${Math.ceil(total / _numGrupos)} equipos.
+    <strong>${total} jugadores.</strong> Se sugiere ${_numGrupos} grupo(s) de ~${Math.ceil(total / _numGrupos)} equipos.
   `;
 }
 
 function elegirModoGrupos(modo) {
   _modoSorteo = modo;
   const manual = modo === 'manual';
-  document.getElementById('btn-modo-sorteo').classList.toggle('active', !manual);
-  document.getElementById('btn-modo-manual-grupos').classList.toggle('active', manual);
+  marcarActivo(document.getElementById('btn-modo-sorteo'), !manual);
+  marcarActivo(document.getElementById('btn-modo-manual-grupos'), manual);
   document.getElementById('asignacion-manual-grupos').classList.toggle('hidden', !manual);
   const btn = document.getElementById('btn-realizar-sorteo');
   btn.innerHTML = manual
@@ -1224,8 +1295,8 @@ function renderizarCabezas() {
       `<option value="${escHtml(j.id)}">${escHtml(j.nombre)} (${escHtml(j.equipo)})</option>`
     ).join('');
     row.innerHTML = `
-      <label>Grupo ${letraGrupo(g)}</label>
-      <select data-grupo="${g}">
+      <label for="cabeza-${g}">Grupo ${letraGrupo(g)}</label>
+      <select id="cabeza-${g}" data-grupo="${g}">
         <option value="">— Sin cabeza —</option>
         ${opts}
       </select>
@@ -1280,7 +1351,7 @@ function mostrarModalSorteo(grupos) {
   detenerSorteo();
   abrirModal(modal.id);
   bombo.classList.add('spinning');
-  msg.textContent = 'REALIZANDO SORTEO';
+  msg.textContent = 'Sorteando grupos';
   sub.textContent = 'Asignando jugadores a grupos...';
 
   // Animación: mostrar jugadores uno a uno
@@ -1292,7 +1363,7 @@ function mostrarModalSorteo(grupos) {
   _intervaloSorteo = setInterval(() => {
     if (i >= todosJugadores.length) {
       detenerSorteo();
-      msg.textContent = 'SORTEO COMPLETADO';
+      msg.textContent = 'Sorteo listo';
       sub.textContent = `${estado.jugadores.length} jugadores asignados`;
       btnConfirmar.classList.remove('hidden');
 
@@ -1305,16 +1376,13 @@ function mostrarModalSorteo(grupos) {
     const item = document.createElement('div');
     item.className = 'sorteo-jugador-item';
     item.innerHTML = `
-      <div>
-        <div class="font-semibold text-sm">${escHtml(jugador?.nombre || '?')}</div>
-        <div class="text-xs text-gray-400">${escHtml(jugador?.equipo || '')}</div>
-      </div>
-      <span class="sorteo-grupo-badge">${escHtml(grupo)}</span>
+      <span class="nombre">${escHtml(jugador?.nombre || '?')}<span class="equipo">${escHtml(jugador?.equipo || '')}</span></span>
+      <span class="titulo">${escHtml(grupo)}</span>
     `;
     resultado.appendChild(item);
     resultado.scrollTop = resultado.scrollHeight;
     i++;
-  }, movimientoReducido() ? 0 : 200);
+  }, movimientoReducido() ? 0 : Math.min(180, 2400 / todosJugadores.length));
 }
 
 function confirmarSorteo(grupos) {
@@ -1370,7 +1438,7 @@ function renderizarAsignacionManual(previa = []) {
   for (let g = 0; g < _numGrupos; g++) {
     const div = document.createElement('div');
     div.innerHTML = `
-      <p class="text-sm font-bold text-gold mb-2">Grupo ${letraGrupo(g)}</p>
+      <h3 class="titulo mb-2">Grupo ${letraGrupo(g)}</h3>
       <div class="grupo-drop-zone grupo-manual-list" data-grupo="${g}" id="grupo-drop-${g}"></div>
     `;
     container.appendChild(div);
@@ -1379,7 +1447,7 @@ function renderizarAsignacionManual(previa = []) {
   // Pool de jugadores sin asignar
   const pool = document.createElement('div');
   pool.innerHTML = `
-    <p class="text-sm font-bold text-gray-400 mb-2 mt-4">Sin asignar</p>
+    <h3 class="titulo mb-2 mt-4">Sin asignar</h3>
     <div class="grupo-drop-zone" id="grupo-drop-pool"></div>
   `;
   container.appendChild(pool);
@@ -1402,10 +1470,10 @@ function crearDraggableJugador(j) {
   el.dataset.jugadorId = j.id;
   el.draggable = true;
   el.innerHTML = `
-    <i class="fa-solid fa-grip-vertical text-gray-500 text-xs"></i>
+    <i class="fa-solid fa-grip-vertical suave text-sm"></i>
     <div>
       <div class="text-sm font-semibold">${escHtml(j.nombre)}</div>
-      <div class="text-xs text-gray-400">${escHtml(j.equipo)}</div>
+      <div class="text-sm suave">${escHtml(j.equipo)}</div>
     </div>
   `;
   return el;
@@ -1494,6 +1562,11 @@ function animarReordenTabla(tbodySelector, posicionesAntes) {
   });
 }
 
+function celdasJugadorHTML(j, i) {
+  return `<td class="col-puesto"><span class="puesto titulo">${i + 1}</span></td>
+    <td class="quien"><span class="player-name">${escHtml(j?.nombre || '?')}</span><span class="equipo">${escHtml(j?.equipo || '')}</span></td>`;
+}
+
 function renderizarFaseGrupos() {
   const tabsEl = document.getElementById('grupos-tabs');
   const contentEl = document.getElementById('grupos-content');
@@ -1504,7 +1577,9 @@ function renderizarFaseGrupos() {
   estado.grupos.forEach((grupo, idx) => {
     // Tab
     const tab = document.createElement('button');
-    tab.className = `grupo-tab ${idx === grupoActivo ? 'active' : ''}`;
+    tab.type = 'button';
+    tab.className = 'grupo-tab';
+    marcarActivo(tab, idx === grupoActivo);
     tab.textContent = grupo.nombre;
     tab.onclick = () => {
       grupoActivo = idx;
@@ -1519,36 +1594,29 @@ function renderizarFaseGrupos() {
   // Tabla de posiciones
   const posiciones = posicionesDeGrupo(grupo.id);
   const tablaHTML = `
-    <div class="card-glass mb-4 overflow-hidden">
-      <div class="px-4 py-3 border-b border-white/8">
-        <h3 class="font-bebas text-lg text-gold tracking-wider">${escHtml(grupo.nombre)} — Posiciones</h3>
-      </div>
-      <div class="overflow-x-auto">
-        <table class="standings-table w-full">
+    <section class="posiciones">
+        <h3 class="titulo mb-2">Posiciones</h3>
+        <table class="standings-table">
           <thead>
             <tr>
-              <th>Jugador</th>
-              <th>PJ</th><th>PG</th><th>PE</th><th>PP</th>
-              <th>GF</th><th>GC</th><th>DG</th><th>PTS</th>
+              <th scope="col" colspan="2">Jugador</th>
+              <th scope="col">PJ</th><th scope="col" class="amplio">PG</th><th scope="col" class="amplio">PE</th><th scope="col" class="amplio">PP</th>
+              <th scope="col" class="amplio">GF</th><th scope="col" class="amplio">GC</th><th scope="col">DG</th><th scope="col">Pts</th>
             </tr>
           </thead>
           <tbody>
             ${posiciones.map((s, i) => {
               const j = jugadorPorId(s.id);
               return `<tr class="${i === 0 ? 'leader' : ''}" data-jugador-id="${escHtml(s.id)}">
-                <td>
-                  <div class="player-name">${escHtml(j?.nombre || '?')}</div>
-                  <div class="text-xs text-gray-400">${escHtml(j?.equipo || '')}</div>
-                </td>
-                <td>${s.pj}</td><td>${s.pg}</td><td>${s.pe}</td><td>${s.pp}</td>
-                <td>${s.gf}</td><td>${s.gc}</td><td>${s.dg > 0 ? '+' : ''}${s.dg}</td>
-                <td class="font-bold text-gold">${s.pts}</td>
+                ${celdasJugadorHTML(j, i)}
+                <td>${s.pj}</td><td class="amplio">${s.pg}</td><td class="amplio">${s.pe}</td><td class="amplio">${s.pp}</td>
+                <td class="amplio">${s.gf}</td><td class="amplio">${s.gc}</td><td>${s.dg > 0 ? '+' : ''}${s.dg}</td>
+                <td class="pts titulo">${s.pts}</td>
               </tr>`;
             }).join('')}
           </tbody>
         </table>
-      </div>
-    </div>
+    </section>
   `;
   contentEl.insertAdjacentHTML('beforeend', tablaHTML);
   animarReordenTabla('#grupos-content .standings-table tbody', posicionesAntes);
@@ -1558,21 +1626,17 @@ function renderizarFaseGrupos() {
   const idaVueltaGrupos = estado.configFormato.grupos === 'ida_vuelta';
   const listaPartidosHTML = idaVueltaGrupos
     ? `
-      <p class="text-xs font-bold text-gray-400 uppercase tracking-wider px-1 pt-2">Ida</p>
+      <h4 class="subtitulo">Ida</h4>
       ${partidos.filter(p => !p.vuelta).map(p => renderizarMatchCard(p, 'grupo')).join('')}
-      <p class="text-xs font-bold text-gray-400 uppercase tracking-wider px-1 pt-3">Vuelta</p>
+      <h4 class="subtitulo">Vuelta</h4>
       ${partidos.filter(p => p.vuelta).map(p => renderizarMatchCard(p, 'grupo')).join('')}
     `
     : partidos.map(p => renderizarMatchCard(p, 'grupo')).join('');
   const partidosHTML = `
-    <div class="card-glass overflow-hidden">
-      <div class="px-4 py-3 border-b border-white/8">
-        <h3 class="font-bebas text-lg text-gold tracking-wider">${escHtml(grupo.nombre)} — Partidos</h3>
-      </div>
-      <div class="p-3 space-y-2">
-        ${listaPartidosHTML}
-      </div>
-    </div>
+    <section class="partidos">
+      <h3 class="titulo mb-2">Partidos</h3>
+      ${listaPartidosHTML}
+    </section>
   `;
   contentEl.insertAdjacentHTML('beforeend', partidosHTML);
 
@@ -1590,34 +1654,11 @@ function renderizarFaseGrupos() {
 }
 
 function renderizarMatchCard(partido, tipo) {
-  const local = jugadorPorId(partido.localId);
-  const visitante = jugadorPorId(partido.visitanteId);
-  const jugado = partido.jugado;
-
-  const scoreLocal = jugado ? partido.golesLocal : null;
-  const scoreVisitante = jugado ? partido.golesVisitante : null;
-
+  const { local, centro, visitante } = filaPartidoHTML(partido);
   return `
-    <div class="match-card ${jugado ? 'completed' : ''}" data-partido-id="${escHtml(partido.id)}" data-tipo="${tipo}">
-      <div class="match-player">
-        <div class="match-player-name">${escHtml(local?.nombre || '?')}</div>
-        <div class="match-player-team">${escHtml(local?.equipo || '')}</div>
-      </div>
-      <div class="match-score">
-        <div class="score-badge ${!jugado ? 'pending' : ''}">${jugado ? scoreLocal : '-'}</div>
-        <span class="text-gray-500 text-xs font-bold">VS</span>
-        <div class="score-badge ${!jugado ? 'pending' : ''}">${jugado ? scoreVisitante : '-'}</div>
-      </div>
-      <div class="match-player text-right">
-        <div class="match-player-name">${escHtml(visitante?.nombre || '?')}</div>
-        <div class="match-player-team">${escHtml(visitante?.equipo || '')}</div>
-      </div>
-      <div class="match-status-icon">
-        ${jugado
-          ? '<i class="fa-solid fa-circle-check text-green-400 text-base"></i>'
-          : '<i class="fa-regular fa-circle text-gray-600 text-base"></i>'}
-      </div>
-    </div>
+    <button type="button" class="match-card" data-partido-id="${escHtml(partido.id)}" data-tipo="${tipo}">
+      ${local}${centro || '<span class="anotar">Anotar</span>'}${visitante}
+    </button>
   `;
 }
 
@@ -1630,8 +1671,8 @@ function verificarFinFaseGrupos() {
     if (!content.querySelector('#btn-avanzar-clasificados')) {
       const btn = document.createElement('button');
       btn.id = 'btn-avanzar-clasificados';
-      btn.className = 'btn-primary w-full mt-4';
-      btn.innerHTML = '<i class="fa-solid fa-flag-checkered mr-2"></i>Todos los partidos jugados — Definir clasificados';
+      btn.className = 'btn-primary w-full mb-6 lg:col-span-2';
+      btn.innerHTML = '<i class="fa-solid fa-flag-checkered"></i>Definir clasificados';
       btn.onclick = () => {
         estado.fase = 'clasificados';
         guardar();
@@ -1639,7 +1680,7 @@ function verificarFinFaseGrupos() {
         renderizarClasificados();
         actualizarNavTab('dashboard');
       };
-      content.appendChild(btn);
+      content.prepend(btn);
     }
   }
 }
@@ -1751,12 +1792,12 @@ function abrirModalResultado(partidoId, tipo) {
   document.getElementById('input-goles-visitante').value = partido.jugado ? partido.golesVisitante : 0;
 
   if (tipo === 'eliminacion') {
-    document.querySelectorAll('.penal-btn').forEach(b => b.classList.remove('active'));
+    document.querySelectorAll('.penal-btn').forEach(b => marcarActivo(b, false));
     const { desempateGanadorId, desempateTipo } = ultimoLegDeCruce(partido.cruceId);
     _desempateModoManual = desempateTipo === 'manual';
     if (desempateGanadorId) {
       const winner = desempateGanadorId === partido.localId ? 'local' : 'visitante';
-      document.querySelector(`.penal-btn[data-winner="${winner}"]`)?.classList.add('active');
+      marcarActivo(document.querySelector(`.penal-btn[data-winner="${winner}"]`), true);
     }
   }
   actualizarSeccionDesempate();
@@ -1795,7 +1836,7 @@ function guardarResultadoGrupo(partido, gl, gv) {
   if (!conEliminacion || !cambiaClasificacion(partido, gl, gv)) { aplicar(); return; }
 
   mostrarOpciones({
-    titulo: 'CAMBIA LA CLASIFICACIÓN',
+    titulo: 'Cambia la clasificación',
     mensaje: 'Este resultado cambia el orden de la tabla y la eliminación ya empezó. ¿Qué quieres hacer?',
     opciones: [
       { texto: 'Guardar y mantener la eliminación', clase: 'btn-primary', accion: aplicar },
@@ -1862,7 +1903,7 @@ function guardarResultadoEliminacion(partido, gl, gv) {
 
   if (cuadro.descartados.length === 0 && !(estado.campeon && !cuadro.campeon)) { aplicar(); return; }
   mostrarOpciones({
-    titulo: 'CAMBIA QUIÉN AVANZA',
+    titulo: 'Cambia quién avanza',
     mensaje: cuadro.descartados.length > 0
       ? 'Al guardar se borrarán estos resultados, porque dependían de este cruce:'
       : 'Al guardar, el torneo dejará de tener campeón hasta completar los cruces pendientes.',
@@ -1910,31 +1951,24 @@ function renderizarClasificados() {
   general.forEach((s, i) => {
     const j = jugadorPorId(s.id);
     const sel = _seleccionados.has(s.id);
-    const row = document.createElement('div');
-    row.className = `clasificado-row ${sel ? 'selected' : ''}`;
+    const row = document.createElement('button');
+    row.type = 'button';
+    row.className = 'clasificado-row';
+    row.setAttribute('role', 'checkbox');
+    marcarFila(row, sel);
     row.dataset.jugadorId = s.id;
     row.innerHTML = `
-      <div class="cl-check"><i class="fa-solid fa-check"></i></div>
-      <div class="cl-rank">${i + 1}</div>
-      <div class="cl-info">
-        <div class="cl-nombre">${escHtml(j?.nombre || '?')}</div>
-        <div class="cl-detalle">${escHtml(j?.equipo || '')} &middot; ${escHtml(s.grupoNombre)} &middot; ${s.pj} PJ</div>
-      </div>
-      <div class="cl-pts">${s.pts}</div>
+      <span class="cl-check" aria-hidden="true"><i class="fa-solid fa-check"></i></span>
+      <span class="cl-rank titulo">${i + 1}</span>
+      <span class="cl-info">
+        <span class="cl-nombre">${escHtml(j?.nombre || '?')}</span>
+        <span class="equipo">${[j?.equipo, s.grupoNombre, `${s.pj} PJ`].filter(Boolean).map(escHtml).join(', ')}</span>
+      </span>
+      <span class="cl-pts titulo">${s.pts}<span class="oculto-visual"> puntos</span></span>
     `;
     row.addEventListener('click', () => toggleClasificado(s.id));
     tablaEl.appendChild(row);
   });
-
-  // Footer con contador
-  const footer = document.createElement('div');
-  footer.className = 'clasificados-counter';
-  footer.id = 'clasificados-footer';
-  footer.innerHTML = `
-    <span style="color:var(--gray-text);font-size:12px">seleccionados</span>
-    <span class="clasificados-counter-num" id="clasificados-count-num">0</span>
-  `;
-  tablaEl.appendChild(footer);
 
   actualizarContadorClasificados();
 }
@@ -1947,7 +1981,7 @@ function toggleClasificado(jugadorId) {
   }
   // Actualizar UI de la fila
   const row = document.querySelector(`.clasificado-row[data-jugador-id="${jugadorId}"]`);
-  if (row) row.classList.toggle('selected', _seleccionados.has(jugadorId));
+  if (row) marcarFila(row, _seleccionados.has(jugadorId));
   ocultarArmadoCruces();
   actualizarContadorClasificados();
 }
@@ -1964,7 +1998,7 @@ function seleccionarTopN(n) {
   _seleccionados = new Set(general.slice(0, n).map(s => s.id));
   // Refrescar checkmarks
   document.querySelectorAll('.clasificado-row').forEach(row => {
-    row.classList.toggle('selected', _seleccionados.has(row.dataset.jugadorId));
+    marcarFila(row, _seleccionados.has(row.dataset.jugadorId));
   });
   ocultarArmadoCruces();
   actualizarContadorClasificados();
@@ -1973,13 +2007,11 @@ function seleccionarTopN(n) {
 function actualizarContadorClasificados() {
   const n = _seleccionados.size;
   const countEl = document.getElementById('clasificados-count');
-  const countNumEl = document.getElementById('clasificados-count-num');
   const warning = document.getElementById('clasificados-warning');
   const warningMsg = document.getElementById('clasificados-warning-msg');
   const btnArmar = document.getElementById('btn-armar-cruces');
 
   if (countEl) countEl.textContent = `${n} seleccionados`;
-  if (countNumEl) countNumEl.textContent = n;
 
   const esValido = n >= 2;
   const pases = esValido ? tamanoCuadro(n) - n : 0;
@@ -2128,7 +2160,9 @@ function renderizarEliminacion() {
 
   rondas.forEach(ronda => {
     const tab = document.createElement('button');
-    tab.className = `ronda-tab ${ronda === rondaActiva ? 'active' : ''}`;
+    tab.type = 'button';
+    tab.className = 'ronda-tab';
+    marcarActivo(tab, ronda === rondaActiva);
     tab.textContent = nombreRondaEliminacion(ronda);
     tab.onclick = () => { rondaActiva = ronda; renderizarEliminacion(); };
     tabsEl.appendChild(tab);
@@ -2137,7 +2171,7 @@ function renderizarEliminacion() {
   const cruces = crucesDeRonda(rondaActiva);
   const partidosRonda = cruces.filter(c => c.visitanteId).flatMap(c => legsDeCruce(c.id));
 
-  container.innerHTML = `<p class="bracket-phase-label">${escHtml(nombreRondaEliminacion(rondaActiva))}</p>`;
+  container.innerHTML = `<h3 class="bracket-phase-label titulo">${escHtml(nombreRondaEliminacion(rondaActiva))}</h3>`;
 
   const roundDiv = document.createElement('div');
   roundDiv.className = 'bracket-round';
@@ -2145,12 +2179,10 @@ function renderizarEliminacion() {
   cruces.filter(c => !c.visitanteId).forEach(c => {
     const j = jugadorPorId(c.localId);
     const paseEl = document.createElement('div');
-    paseEl.className = 'bracket-match bracket-pase';
+    paseEl.className = 'cruce bracket-pase';
     paseEl.innerHTML = `
-      <div class="bracket-team winner">
-        <div class="bracket-team-name">${escHtml(j?.nombre || '?')}<div class="text-xs text-gray-400 font-normal">${escHtml(j?.equipo || '')}</div></div>
-      </div>
-      <div class="bracket-pase-etiqueta">Pase directo</div>
+      <span class="fila-j"><span><span class="nombre">${escHtml(j?.nombre || '?')}</span><span class="equipo">${escHtml(j?.equipo || '')}</span></span></span>
+      <span class="pie">Pase directo</span>
     `;
     roundDiv.appendChild(paseEl);
   });
@@ -2162,7 +2194,7 @@ function renderizarEliminacion() {
     const visitanteGanador = p.jugado && p.ganadorId === p.visitanteId;
 
     const idaVueltaCruce = legsDeCruce(p.cruceId).length > 1;
-    const legLabel = idaVueltaCruce ? `<div class="text-xs text-center text-gray-400 mb-1">${p.leg === 2 ? 'VUELTA' : 'IDA'}</div>` : '';
+    const legLabel = idaVueltaCruce ? `<span class="pie leg">${p.leg === 2 ? 'Vuelta' : 'Ida'}</span>` : '';
 
     // Marcador agregado (solo en el leg 2, cuando ya se puede calcular)
     let agregadoHTML = '';
@@ -2170,26 +2202,30 @@ function renderizarEliminacion() {
       const otro = otroLegDeCruce(p);
       if (otro && otro.jugado && p.jugado) {
         const { golesA, golesB } = calcularAgregadoProspectivo(p, p.golesLocal, p.golesVisitante);
-        agregadoHTML = `<div class="text-xs text-center text-gray-400 py-1 border-t border-white/8">Agregado: ${golesA}-${golesB}</div>`;
+        agregadoHTML = `<span class="pie">Agregado: ${golesA}-${golesB}</span>`;
       }
     }
 
-    const matchEl = document.createElement('div');
-    matchEl.className = `bracket-match ${p.jugado ? 'completed' : ''}`;
+    const fila = (j, gana) => `
+      <span class="fila-j ${p.jugado && p.ganadorId && !gana ? 'pierde' : ''}">
+        ${gana ? '<i class="fa-solid fa-check" aria-hidden="true"></i><span class="oculto-visual">Ganó</span>' : ''}
+        <span><span class="nombre">${escHtml(j?.nombre || 'Por definir')}</span><span class="equipo">${escHtml(j?.equipo || '')}</span></span>
+      </span>`;
+    const matchEl = document.createElement('button');
+    matchEl.type = 'button';
+    matchEl.className = 'cruce';
     matchEl.dataset.partidoId = p.id;
     matchEl.dataset.tipo = 'eliminacion';
     matchEl.innerHTML = `
       ${legLabel}
-      <div class="bracket-team ${localGanador ? 'winner' : ''}">
-        <div class="bracket-team-name">${escHtml(local?.nombre || 'Por definir')}<div class="text-xs text-gray-400 font-normal">${escHtml(local?.equipo || '')}</div></div>
-        <div class="bracket-team-score">${p.jugado ? p.golesLocal : '—'}</div>
-      </div>
-      <div class="bracket-team ${visitanteGanador ? 'winner' : ''}">
-        <div class="bracket-team-name">${escHtml(visitante?.nombre || 'Por definir')}<div class="text-xs text-gray-400 font-normal">${escHtml(visitante?.equipo || '')}</div></div>
-        <div class="bracket-team-score">${p.jugado ? p.golesVisitante : '—'}</div>
-      </div>
+      <span class="cuerpo">
+        <span class="nombres">${fila(local, localGanador)}${fila(visitante, visitanteGanador)}</span>
+        ${p.jugado
+          ? `<span class="goles titulo"><span class="${localGanador ? '' : 'menos'}">${p.golesLocal}</span><span class="${visitanteGanador ? '' : 'menos'}">${p.golesVisitante}</span></span>`
+          : '<span class="falta">Anotar</span>'}
+      </span>
       ${agregadoHTML}
-      ${p.desempateGanadorId ? `<div class="text-xs text-center text-yellow-400 py-1 border-t border-white/8">${p.desempateTipo === 'manual' ? 'Definido a mano' : 'Penales'}: ${escHtml(jugadorPorId(p.desempateGanadorId)?.nombre || '?')}</div>` : ''}
+      ${p.desempateGanadorId ? `<span class="pie">${p.desempateTipo === 'manual' ? 'Definido a mano' : 'Penales'}: ${escHtml(jugadorPorId(p.desempateGanadorId)?.nombre || '?')}</span>` : ''}
     `;
     matchEl.addEventListener('click', () => abrirModalResultado(p.id, 'eliminacion'));
     roundDiv.appendChild(matchEl);
@@ -2199,16 +2235,7 @@ function renderizarEliminacion() {
 
   // Campeón
   if (estado.campeon && estado.fase === 'finalizado') {
-    const campeon = jugadorPorId(estado.campeon);
-    const div = document.createElement('div');
-    div.className = 'campeon-card mt-6 p-6 text-center';
-    div.innerHTML = `
-      <i class="fa-solid fa-trophy text-5xl text-gold mb-3 block"></i>
-      <p class="font-bebas text-4xl text-gold tracking-widest glow-gold">CAMPEÓN</p>
-      <p class="font-bebas text-3xl text-white mt-1">${escHtml(campeon?.nombre || '?')}</p>
-      <p class="text-gold/70 text-sm mt-1">${escHtml(campeon?.equipo || '')}</p>
-    `;
-    container.appendChild(div);
+    container.insertAdjacentHTML('afterbegin', posterCampeonHTML(jugadorPorId(estado.campeon)));
   }
 }
 
@@ -2220,14 +2247,14 @@ function renderizarDashboard() {
 
   // Campeón
   const campeonDiv = document.getElementById('dashboard-campeon');
+  // Con campeón, el póster ya dice en qué quedó el torneo
+  document.getElementById('dashboard-estado').classList.toggle('hidden', !!estado.campeon && estado.fase === 'finalizado');
   if (estado.campeon && estado.fase === 'finalizado') {
-    const campeon = jugadorPorId(estado.campeon);
-    document.getElementById('campeon-nombre').textContent = campeon?.nombre || '?';
-    document.getElementById('campeon-equipo').textContent = campeon?.equipo || '';
+    campeonDiv.innerHTML = posterCampeonHTML(jugadorPorId(estado.campeon));
     campeonDiv.classList.remove('hidden');
-    lanzarConfetti();
   } else {
     campeonDiv.classList.add('hidden');
+    campeonDiv.innerHTML = '';
   }
 
   // Grupos resumidos
@@ -2235,38 +2262,35 @@ function renderizarDashboard() {
   gruposDiv.innerHTML = '';
   if (estado.grupos.length > 0) {
     const titulo = document.createElement('h3');
-    titulo.className = 'font-bebas text-xl text-gold tracking-wider mb-3';
-    titulo.textContent = 'FASE DE GRUPOS';
+    titulo.className = 'titulo mb-4';
+    titulo.textContent = 'Fase de grupos';
     gruposDiv.appendChild(titulo);
+    const tablas = document.createElement('div');
+    tablas.className = 'tablas';
+    gruposDiv.appendChild(tablas);
 
     estado.grupos.forEach(g => {
       const pos = posicionesDeGrupo(g.id);
       const wrap = document.createElement('div');
-      wrap.className = 'card-glass mb-3 overflow-hidden';
+      wrap.className = 'mb-8';
       wrap.innerHTML = `
-        <div class="px-4 py-2 border-b border-white/8">
-          <span class="font-bebas text-base text-gold tracking-wider">${escHtml(g.nombre)}</span>
-        </div>
-        <div class="overflow-x-auto">
           <table class="standings-table">
             <thead><tr>
-              <th>Jugador</th><th>PTS</th><th>DG</th>
+              <th scope="col" colspan="2">${escHtml(g.nombre)}</th><th scope="col">DG</th><th scope="col">Pts</th>
             </tr></thead>
             <tbody>
               ${pos.slice(0, 4).map((s, i) => {
                 const j = jugadorPorId(s.id);
                 return `<tr class="${i === 0 ? 'leader' : ''}">
-                  <td><div class="player-name">${escHtml(j?.nombre || '?')}</div>
-                      <div class="text-xs text-gray-400">${escHtml(j?.equipo || '')}</div></td>
-                  <td class="font-bold text-gold">${s.pts}</td>
+                  ${celdasJugadorHTML(j, i)}
                   <td>${s.dg > 0 ? '+' : ''}${s.dg}</td>
+                  <td class="pts titulo">${s.pts}</td>
                 </tr>`;
               }).join('')}
             </tbody>
           </table>
-        </div>
       `;
-      gruposDiv.appendChild(wrap);
+      tablas.appendChild(wrap);
     });
   }
 
@@ -2275,9 +2299,12 @@ function renderizarDashboard() {
   llaveDiv.innerHTML = '';
   if (estado.partidos_eliminacion.length > 0) {
     const titulo = document.createElement('h3');
-    titulo.className = 'font-bebas text-xl text-gold tracking-wider mb-3 mt-2';
-    titulo.textContent = 'ELIMINACIÓN DIRECTA';
+    titulo.className = 'titulo mb-2';
+    titulo.textContent = 'Eliminación directa';
     llaveDiv.appendChild(titulo);
+    const resumen = document.createElement('div');
+    resumen.className = 'rondas-resumen';
+    llaveDiv.appendChild(resumen);
 
     const rondas = [...new Set(estado.cruces.map(c => c.ronda))].sort((a, b) => a - b);
     rondas.forEach(ronda => {
@@ -2286,87 +2313,19 @@ function renderizarDashboard() {
       const pases = cruces.filter(c => !c.visitanteId).map(c => jugadorPorId(c.localId)?.nombre || '?');
       const seccion = document.createElement('div');
       seccion.className = 'mb-4';
-      seccion.innerHTML = `<p class="text-xs font-bold text-gray-400 uppercase tracking-wider mb-2">${escHtml(nombreRondaEliminacion(ronda))}</p>`;
+      seccion.innerHTML = `<h4 class="subtitulo">${escHtml(nombreRondaEliminacion(ronda))}</h4>`;
       if (pases.length > 0) {
         seccion.insertAdjacentHTML('beforeend', `<p class="dashboard-pases">Pase directo: ${escHtml(pases.join(', '))}</p>`);
       }
       partidos.forEach(p => {
-        const local = jugadorPorId(p.localId);
-        const visitante = jugadorPorId(p.visitanteId);
-        const item = document.createElement('div');
-        item.className = `card-glass p-3 mb-2 flex items-center justify-between gap-2 ${p.jugado ? 'border-green-500/20' : ''}`;
-        item.innerHTML = `
-          <div class="flex-1 min-w-0">
-            <div class="text-sm font-semibold ${p.ganadorId === p.localId ? 'text-gold' : ''}">${escHtml(local?.nombre || '?')}</div>
-            <div class="text-xs text-gray-400">${escHtml(local?.equipo || '')}</div>
-          </div>
-          ${p.jugado
-            ? `<div class="flex items-center gap-1 flex-shrink-0">
-                <span class="font-bebas text-xl text-gold">${p.golesLocal}</span>
-                <span class="text-gray-500 text-xs">-</span>
-                <span class="font-bebas text-xl text-gold">${p.golesVisitante}</span>
-               </div>`
-            : `<div class="text-gray-500 text-sm flex-shrink-0">VS</div>`}
-          <div class="flex-1 min-w-0 text-right">
-            <div class="text-sm font-semibold ${p.ganadorId === p.visitanteId ? 'text-gold' : ''}">${escHtml(visitante?.nombre || '?')}</div>
-            <div class="text-xs text-gray-400">${escHtml(visitante?.equipo || '')}</div>
-          </div>
-        `;
-        seccion.appendChild(item);
+        const { local, centro, visitante } = filaPartidoHTML(p);
+        seccion.insertAdjacentHTML('beforeend', `<div class="match-card">${local}${centro || '<span class="suave">Por jugar</span>'}${visitante}</div>`);
       });
-      llaveDiv.appendChild(seccion);
+      resumen.appendChild(seccion);
     });
   }
 
   actualizarHeader();
-}
-
-// ── CONFETTI ─────────────────────────────────────────────────
-
-function lanzarConfetti() {
-  // Puramente decorativo (el nombre/equipo del campeón ya se muestra en
-  // texto aparte) — se omite por completo con movimiento reducido (FR-011).
-  if (movimientoReducido()) return;
-  const canvas = document.getElementById('confetti-canvas');
-  if (!canvas) return;
-  const ctx = canvas.getContext('2d');
-  canvas.width = canvas.offsetWidth;
-  canvas.height = canvas.offsetHeight;
-
-  const colores = ['#c9a84c', '#e8c96d', '#ffffff', '#e63946', '#1a3a6e'];
-  const particulas = Array.from({ length: 80 }, () => ({
-    x: Math.random() * canvas.width,
-    y: Math.random() * canvas.height - canvas.height,
-    r: Math.random() * 4 + 2,
-    color: colores[Math.floor(Math.random() * colores.length)],
-    speed: Math.random() * 2 + 1,
-    angle: Math.random() * Math.PI * 2,
-    spin: (Math.random() - 0.5) * 0.2,
-    opacity: 1
-  }));
-
-  let frame = 0;
-  function animar() {
-    if (frame > 200) { ctx.clearRect(0, 0, canvas.width, canvas.height); return; }
-    ctx.clearRect(0, 0, canvas.width, canvas.height);
-    particulas.forEach(p => {
-      p.y += p.speed;
-      p.x += Math.sin(p.angle) * 0.5;
-      p.angle += p.spin;
-      p.opacity = Math.max(0, 1 - frame / 200);
-      ctx.save();
-      ctx.globalAlpha = p.opacity;
-      ctx.fillStyle = p.color;
-      ctx.beginPath();
-      ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.restore();
-      if (p.y > canvas.height) p.y = 0;
-    });
-    frame++;
-    requestAnimationFrame(animar);
-  }
-  animar();
 }
 
 // ── EXPORTAR / IMPORTAR ──────────────────────────────────────
@@ -2411,7 +2370,7 @@ function importarJSON(file) {
     if (!hayTorneo) { importarTorneoValidado(revision.torneo); return; }
     const entrante = revision.torneo.meta.nombre || COMPETICIONES[revision.torneo.competicion].nombre;
     mostrarOpciones({
-      titulo: '¿REEMPLAZAR EL TORNEO?',
+      titulo: '¿Reemplazar el torneo?',
       mensaje: `"${entrante}" (${FASES_TEXTO[revision.torneo.fase]}) reemplazará a "${estado.meta.nombre || 'tu torneo actual'}". No se puede deshacer.`,
       opciones: [
         { texto: 'Exportar mi torneo actual', clase: 'btn-secondary', accion: exportarJSON, mantenerAbierto: true },
@@ -2436,12 +2395,12 @@ function importarTorneoValidado(torneo) {
 function ofrecerRecuperacion() {
   _datosIlegibles = true;
   mostrarOpciones({
-    titulo: 'NO PUDIMOS ABRIR TU TORNEO',
+    titulo: 'No pudimos abrir tu torneo',
     mensaje: 'Los datos guardados en este dispositivo están dañados o son de otra versión. Descárgalos antes de empezar de nuevo.',
     cancelar: null,
     opciones: [
       { texto: 'Empezar de nuevo', clase: 'btn-danger', accion: () => mostrarOpciones({
-        titulo: '¿BORRAR LOS DATOS?',
+        titulo: '¿Borrar los datos?',
         mensaje: 'Se borrarán los datos que no se pudieron abrir. No se puede deshacer.',
         opciones: [{ texto: 'Borrar y empezar', clase: 'btn-danger', accion: limpiarStorage }],
         alCancelar: ofrecerRecuperacion
@@ -2612,15 +2571,15 @@ function vincularEventos() {
   // ── EQUIPOS ──
   document.getElementById('btn-modo-aleatorio')?.addEventListener('click', () => {
     _modoEquipos = 'aleatorio';
-    document.getElementById('btn-modo-aleatorio').classList.add('active');
-    document.getElementById('btn-modo-manual').classList.remove('active');
+    marcarActivo(document.getElementById('btn-modo-aleatorio'), true);
+    marcarActivo(document.getElementById('btn-modo-manual'), false);
     renderizarAsignacionEquipos();
   });
 
   document.getElementById('btn-modo-manual')?.addEventListener('click', () => {
     _modoEquipos = 'manual';
-    document.getElementById('btn-modo-manual').classList.add('active');
-    document.getElementById('btn-modo-aleatorio').classList.remove('active');
+    marcarActivo(document.getElementById('btn-modo-manual'), true);
+    marcarActivo(document.getElementById('btn-modo-aleatorio'), false);
     renderizarAsignacionEquipos();
   });
 
@@ -2639,8 +2598,8 @@ function vincularEventos() {
       inp.value = '';
       const lista = document.getElementById('equipos-extra-lista');
       const item = document.createElement('div');
-      item.className = 'text-sm text-green-400 flex items-center gap-2';
-      item.innerHTML = `<i class="fa-solid fa-check text-xs"></i>${escHtml(val)}`;
+      item.className = 'flex items-center gap-2';
+      item.innerHTML = `<i class="fa-solid fa-check text-sm"></i>${escHtml(val)}`;
       lista.appendChild(item);
       renderizarAsignacionEquipos();
     }
@@ -2689,15 +2648,15 @@ function vincularEventos() {
   // Penales
   document.querySelectorAll('.penal-btn').forEach(btn => {
     btn.addEventListener('click', () => {
-      document.querySelectorAll('.penal-btn').forEach(b => b.classList.remove('active'));
-      btn.classList.add('active');
+      document.querySelectorAll('.penal-btn').forEach(b => marcarActivo(b, false));
+      marcarActivo(btn, true);
     });
   });
 
   // FR-004a: alternar entre penales y definición manual dentro del mismo modal
   document.getElementById('btn-desempate-alternar')?.addEventListener('click', () => {
     _desempateModoManual = !_desempateModoManual;
-    document.querySelectorAll('.penal-btn').forEach(b => b.classList.remove('active'));
+    document.querySelectorAll('.penal-btn').forEach(b => marcarActivo(b, false));
     actualizarSeccionDesempate();
   });
 
@@ -2741,8 +2700,8 @@ function vincularEventos() {
   // ── CLASIFICADOS ──
   document.querySelectorAll('.btn-clasificados-num').forEach(btn => {
     btn.addEventListener('click', () => {
-      document.querySelectorAll('.btn-clasificados-num').forEach(b => b.classList.remove('active'));
-      btn.classList.add('active');
+      document.querySelectorAll('.btn-clasificados-num').forEach(b => marcarActivo(b, false));
+      marcarActivo(btn, true);
       const n = btn.dataset.n;
       const total = estado.jugadores.length;
       if (n === 'all') {

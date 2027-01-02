@@ -9,7 +9,7 @@
 
 // Huella del contenido de SHELL_LOCAL. Si cambia un archivo y no la huella, las apps ya
 // guardadas nunca reciben el cambio. `node tests/huella.mjs` la actualiza y las pruebas la revisan.
-const HUELLA = 'e6b9f310';
+const HUELLA = '8717ba9c';
 const CACHE_NAME = `copa-panas-${HUELLA}`;
 
 const SHELL_LOCAL = [
@@ -25,14 +25,11 @@ const SHELL_LOCAL = [
   './assets/branding/favicon-32x32.png',
   './assets/branding/icon-192.png',
   './assets/branding/icon-512.png',
-  './assets/branding/wordmark-dark.png',
-  './assets/branding/wordmark-light.png',
-  './assets/branding/wordmark-mono-black.png',
-  './assets/branding/wordmark-mono-white.png',
+  './assets/branding/wordmark-negro.webp',
 ];
 
 const EXTERNOS = [
-  'https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Inter:wght@300;400;500;600;700&display=swap',
+  'https://fonts.googleapis.com/css2?family=Saira:ital,wdth,wght@0,100,400..900;1,75..125,400..900&display=swap',
   'https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css',
   'https://cdn.tailwindcss.com',
 ];

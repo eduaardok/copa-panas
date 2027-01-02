@@ -4,7 +4,7 @@
   "description": "Gestión de torneos de fútbol entre amigos",
   "start_url": "./index.html",
   "display": "standalone",
-  "background_color": "#07090f",
+  "background_color": "#0c0c0c",
   "theme_color": "#FAC21E",
   "icons": [
     {
