@@ -218,6 +218,12 @@ incluye en el repositorio.
 
 ---
 
+## Licencia
+
+[MIT](./LICENSE). Puedes usar, copiar y modificar el código si conservas el aviso de autoría.
+
+---
+
 <div align="center">
 Hecho con JavaScript puro para que funcione en cualquier celular, con o sin señal.
 </div>
