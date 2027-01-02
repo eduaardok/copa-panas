@@ -39,7 +39,7 @@
 .campeon { position: relative; overflow: hidden; margin: calc(var(--e5) * -1) calc(var(--e4) * -1) 40px; min-height: calc(100vh - 190px); min-height: calc(100svh - 190px - var(--abajo)); display: grid; grid-template-rows: minmax(200px, 1fr) auto auto; background: var(--acento); color: var(--sobre-acento); }
   /* Las franjas de la cabecera siguen hacia abajo y cruzan el póster */
   .gala { position: relative; display: grid; align-items: end; padding: var(--e5) var(--e4) 0; } .gala i { position: absolute; top: -10%; bottom: 0; right: 96px; width: 44px; background: var(--primario); transform: skewX(var(--inclina)); transform-origin: top; animation: caer var(--momento) var(--salida) backwards; } .gala i + i { right: 30px; background: var(--secundario); animation-delay: 80ms; }
-  svg { position: relative; width: min(46vw, 200px); animation: alzar var(--momento) var(--salida) 120ms backwards; }
+  svg { position: relative; width: min(46vw, 280px); animation: alzar var(--momento) var(--salida) 120ms backwards; }
   .quien { padding: var(--e3) var(--e4) var(--e5); min-width: 0; } .quien p { font-size: var(--t-medio); font-weight: 600; margin-top: var(--e2); }
   h2 { --ancho: 100vw; font-size: clamp(2.5rem, calc((var(--ancho) - 40px) / (var(--n) * .46)), 7.5rem); line-height: .88; letter-spacing: -.035em; padding-right: .08em; animation: descubrir var(--momento) var(--salida) 200ms backwards; }
   .pie { --foco: #fff; width: 100%; padding: var(--e4) var(--e4) 20px; display: grid; gap: 14px; background: var(--tinta); color: #fff; }

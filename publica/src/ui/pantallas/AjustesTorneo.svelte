@@ -16,7 +16,7 @@
 </script>
 <div class="lados">
   <section class="pila"><h2>Compartir</h2><Compartir {r} /></section>
-  <section class="pila"><h2>Apariencia</h2>
+  <section class="pila apariencia"><h2>Apariencia</h2>
     <div class="fila muestra"><Escudo estilo={t.estilo} nombre={t.nombre} tam={88} /><strong class="marcador entera">{t.nombre || 'Sin nombre'}</strong></div>
     <label class="campo"><span>Nombre del torneo</span><input class="entrada" maxlength={LIMITES.nombreTorneo} value={t.nombre} oninput={e => modificar(t.id, x => ({ ...x, nombre: e.currentTarget.value }))} /></label>
     <EditorEstilo estilo={t.estilo} cambiar={estilo => modificar(t.id, x => ({ ...x, estilo }))} /></section>
@@ -30,5 +30,5 @@
 </div>
 <style>
 .lados { display: grid; gap: var(--e7); } .muestra strong { font-size: 2.25rem; min-width: 0; }
-  @media (min-width: 1024px) { .lados { grid-template-columns: repeat(2, minmax(0,1fr)); gap: var(--e7) 64px; align-items: start; } }
+  @media (min-width: 1024px) { .lados { grid-template-columns: repeat(2, minmax(0,1fr)); grid-template-rows: auto 1fr; gap: var(--e7) 64px; align-items: start; } .apariencia { grid-column: 2; grid-row: 1 / span 2; } }
 </style>

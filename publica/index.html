@@ -9,7 +9,10 @@
     <link rel="icon" type="image/png" href="/marca/favicon-32x32.png" />
     <link rel="apple-touch-icon" href="/marca/apple-touch-icon.png" />
     <link rel="manifest" href="/app.webmanifest" />
-  </head>
+    <!-- La letra de los títulos se pide de entrada para que no cambie al cargar -->
+  <link rel="preload" as="font" type="font/woff2" href="/node_modules/@fontsource-variable/saira/files/saira-latin-wdth-italic.woff2" crossorigin />
+  <link rel="preload" as="font" type="font/woff2" href="/node_modules/@fontsource-variable/saira/files/saira-latin-wght-normal.woff2" crossorigin />
+</head>
   <body>
     <div id="app"></div>
     <noscript>Copa Panas necesita JavaScript para funcionar.</noscript>

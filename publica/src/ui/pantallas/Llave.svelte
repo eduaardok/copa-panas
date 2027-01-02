@@ -94,7 +94,7 @@
 {#if abierto}{#key abierto}<DialogoPartido {t} partidoId={abierto} cerrar={() => { abierto = null; }} />{/key}{/if}
 <style>
 .debajo { margin-top: var(--e4); } .rehacer { margin-top: 40px; }
-  .lados { display: grid; gap: 40px; } .lista li { border-bottom: 1px solid var(--linea); } .lista li:first-child { border-top: 1px solid var(--linea); } .lista label { min-height: 56px; font-weight: 600; } .lugar { width: 1.5em; font-size: var(--t-grande); color: var(--marca-texto); } .lista .chico { font-weight: 400; }
+  .lados { display: grid; gap: 40px; } .lista li { border-bottom: 1px solid var(--linea); } .lista li:first-child { border-top: 1px solid var(--linea); } .lista label { min-height: 56px; font-weight: 600; } .lugar { width: 1.5em; font-size: var(--t-grande); color: var(--marca-texto); } .lista .chico { font-weight: 400; } .lista li:not(:has(:checked)) .lugar { color: var(--texto-2); }
   .cruce { display: grid; gap: var(--e2); align-content: start; } .pase { display: flex; align-items: center; min-height: 50px; padding: 8px 14px; color: var(--texto-2); border: 2px dashed var(--linea-control); border-radius: var(--radio); }
   .rondas { margin-bottom: var(--e5); } .columna { display: none; } .columna.visible { display: block; } .cruces { display: grid; gap: var(--e4); margin-top: var(--e3); align-items: start; }
   .hueco { width: 100%; min-height: 96px; padding: var(--e4); display: grid; place-content: center; justify-items: center; gap: var(--e2); text-align: center; color: var(--texto-2); border: 2px dashed var(--linea-control); }

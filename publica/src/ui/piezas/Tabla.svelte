@@ -40,7 +40,7 @@ table { width: 100%; border-collapse: collapse; table-layout: fixed; font-varian
   /* El puesto es el dorsal */
   .puesto { position: relative; isolation: isolate; width: 2.375rem; max-width: 48px; height: 2.625rem; display: grid; place-items: center; font-size: 2.375rem; letter-spacing: -.04em; color: var(--texto-2); }
   .pasa { color: var(--puesto-texto); } .pasa::before { content: ''; position: absolute; z-index: -1; inset: 0; background: var(--puesto-fondo); transform: skewX(var(--inclina)); }
-  .pts { font-size: var(--t-grande); } td:last-child, th:last-child { text-align: right; padding-right: 0; }
+  td.pts { font-size: var(--t-grande); font-weight: 900; } td:last-child, th:last-child { text-align: right; padding-right: 0; }
   .clave { display: flex; align-items: center; gap: var(--e2); } .clave .puesto { width: 1.375rem; height: 1.5rem; flex: none; font-size: 1.375rem; }
   .amplio { display: none; }
   @media (min-width: 640px) { .amplio { display: table-cell; } }

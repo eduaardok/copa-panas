@@ -74,9 +74,10 @@
   .pestanas input:checked + span { color: var(--marca-texto); font-weight: 800; font-style: italic; font-size: 1.125rem; } .pestanas input:checked + span::after { content: ''; position: absolute; inset: auto 8px 4px; height: 5px; background: var(--marca); transform: skewX(-30deg); }
   .pestanas input:focus-visible + span { outline-offset: -4px; }
   .zonas { display: grid; gap: 40px; } .zonas > * { min-width: 0; } .sigue { gap: var(--e5); } h3 { margin-bottom: var(--e1); } .sigue > .titular { margin-bottom: -12px; } .antes { margin-top: var(--e3); }
+  .posiciones:first-child { margin-top: var(--e5); }
   @media (min-width: 640px) { .pestanas { margin-inline: 0; margin-bottom: var(--e3); padding: 0; } }
   @media (min-width: 1024px) {
     .pestanas { margin-top: calc(var(--e6) * -1 + 8px); margin-bottom: var(--e4); } .zonas { grid-template-columns: minmax(0,1fr) minmax(0,1.15fr); grid-template-rows: auto 1fr; gap: 40px 56px; align-items: start; }
-    .sigue, .jugados { grid-column: 1; } .posiciones { grid-column: 2; grid-row: 1 / span 2; position: sticky; top: 104px; }
+    .sigue, .jugados { grid-column: 1; } .posiciones { margin-top: 0 !important; grid-column: 2; grid-row: 1 / span 2; position: sticky; top: 104px; }
   }
 </style>
