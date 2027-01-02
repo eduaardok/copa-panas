@@ -4,6 +4,7 @@ import * as T from '../src/datos/torneo';
 import { leerPlantilla, leerTorneo, LIMITES, revisar, type Config, type Torneo } from '../src/datos/esquema';
 import { combinarPlantillas, PLANTILLAS_INCLUIDAS } from '../src/datos/plantillas';
 import { contraste, PALETAS, textoSobre, variablesDeEstilo } from '../src/datos/colores';
+import { buscarEquipos } from '../src/datos/buscar';
 import { crearAlmacen } from '../src/datos/almacen';
 import { convertirV1, esDeV1 } from '../src/datos/importar-v1';
 
@@ -209,5 +210,26 @@ describe('rediseño (spec 015)', () => {
   });
   test('las paletas listas tienen texto blanco legible', () => {
     for (const p of PALETAS) expect(contraste('#ffffff', p.colores.primario)).toBeGreaterThanOrEqual(4.5);
+  });
+});
+
+describe('buscar equipos', () => {
+  const lista = ['Argentina', 'Países Bajos', 'Bélgica', 'Croacia', 'Corea del Sur', 'Arabia Saudita', 'Brasil'];
+  test('ignora tildes, mayúsculas y espacios', () => {
+    expect(buscarEquipos(lista, ' BELGICA ')).toEqual(['Bélgica']);
+    expect(buscarEquipos(lista, 'paises b')).toEqual(['Países Bajos']);
+  });
+  test('primero lo que empieza igual, luego lo que lo contiene', () => {
+    expect(buscarEquipos(lista, 'ar').slice(0, 2)).toEqual(['Argentina', 'Arabia Saudita']);
+    expect(buscarEquipos(lista, 'sur')).toEqual(['Corea del Sur']);
+  });
+  test('perdona errores pequeños', () => {
+    expect(buscarEquipos(lista, 'croasia')).toEqual(['Croacia']);
+    expect(buscarEquipos(lista, 'arjent')).toEqual(['Argentina']);
+    expect(buscarEquipos(lista, 'brazil')).toEqual(['Brasil']);
+  });
+  test('vacío devuelve todo y lo desconocido, nada', () => {
+    expect(buscarEquipos(lista, '  ')).toEqual(lista);
+    expect(buscarEquipos(lista, 'Los del barrio')).toEqual([]);
   });
 });
