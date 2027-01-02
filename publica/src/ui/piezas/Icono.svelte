@@ -26,7 +26,7 @@
   let { nombre, tam = 22 }: { nombre: NombreIcono; tam?: number } = $props();
   const forma = $derived(FORMAS[nombre]!);
 </script>
-<svg class="ico" width={tam} height={tam} viewBox="0 0 24 24" aria-hidden="true"><g transform={RECTOS.has(nombre) ? undefined : 'translate(1.9 0) skewX(-9)'}>
+<svg class="ico" width={tam} height={tam} viewBox="0 0 24 24" aria-hidden="true"><g transform={RECTOS.has(nombre) ? undefined : 'translate(2.1 0) skewX(-10)'}>
   {#if forma.f}<path d={forma.f} fill="currentColor" fill-rule="evenodd" />{/if}
   {#if forma.t}<path d={forma.t} fill="none" stroke="currentColor" stroke-width={forma.g} />{/if}</g></svg>
 <style>.ico { flex: none; overflow: visible; }</style>

@@ -7,6 +7,7 @@
   import DialogoPartido from '../piezas/DialogoPartido.svelte';
   import Cruce from '../piezas/Cruce.svelte';
   import Icono from '../piezas/Icono.svelte';
+  import Pestanas from '../piezas/Pestanas.svelte';
   let { t, soloLectura = false }: { t: Torneo; soloLectura?: boolean } = $props();
   let abierto = $state<string | null>(null);
   let elegida = $state<number | null>(null);
@@ -72,9 +73,7 @@
     </section>
   </div>{/if}
 {:else}
-  {#if rondas.length > 1}<div class="opciones elegir rondas" role="group" aria-label="Ronda">
-    {#each rondas as r (r)}<label><input type="radio" name="ronda" checked={r === ronda} onchange={() => { elegida = r; }} /><span>{nombreDeRonda(t, r)}</span></label>{/each}
-  </div>{/if}
+  {#if rondas.length > 1}<div class="rondas"><Pestanas titulo="Ronda" valor={ronda} opciones={rondas.map(r => ({ valor: r, texto: nombreDeRonda(t, r) }))} cambiar={r => { elegida = r; }} /></div>{/if}
   <div class="cuadro">
     {#each rondas as r (r)}
       <section class={['columna', { visible: r === ronda }]} aria-label={nombreDeRonda(t, r)}>

@@ -204,13 +204,13 @@ function crearFilaAdminRegistro(entrada) {
       <span class="admin-registro-nombre">${escHtml(entrada.nombre)}</span>
       <div class="admin-registro-acciones">
         <button class="admin-registro-btn admin-registro-btn-historial" type="button" aria-label="Ver historial de equipos">
-          <i class="fa-solid fa-chevron-down"></i>
+          ${iconoHTML('abajo')}
         </button>
         <button class="admin-registro-btn admin-registro-btn-editar" type="button" aria-label="Editar nombre">
-          <i class="fa-solid fa-pen"></i>
+          ${iconoHTML('lapiz')}
         </button>
         <button class="admin-registro-btn admin-registro-btn-borrar" type="button" aria-label="Borrar jugador">
-          <i class="fa-solid fa-trash"></i>
+          ${iconoHTML('basura')}
         </button>
       </div>
     </div>
@@ -259,10 +259,10 @@ function iniciarEdicionNombreRegistro(nombreNormalizado) {
     </div>
     <div class="admin-registro-acciones">
       <button class="admin-registro-btn admin-registro-btn-guardar" type="button" aria-label="Guardar nombre">
-        <i class="fa-solid fa-check"></i>
+        ${iconoHTML('bien')}
       </button>
       <button class="admin-registro-btn admin-registro-btn-cancelar" type="button" aria-label="Cancelar edición">
-        <i class="fa-solid fa-xmark"></i>
+        ${iconoHTML('cerrar')}
       </button>
     </div>
   `;
@@ -358,7 +358,7 @@ function toggleHistorialAdminRegistro(nombreNormalizado) {
   } else {
     detalle.innerHTML = ordenado.map(h => `
       <div class="admin-registro-historial-item">
-        <span class="admin-registro-historial-equipo"><i class="fa-solid fa-shield-halved mr-1"></i>${escHtml(h.equipo)}</span>
+        <span class="admin-registro-historial-equipo">${iconoHTML('escudo')}${escHtml(h.equipo)}</span>
         <span class="admin-registro-historial-competicion">${escHtml(h.competicion)}</span>
         <span class="admin-registro-historial-fecha">${formatearFechaHistorial(h.fecha)}</span>
       </div>
@@ -392,10 +392,7 @@ function avisarSiGuardado(guardado, msg) {
 
 function aplicarTema(tema) {
   document.documentElement.setAttribute('data-theme', tema);
-  const icon = document.querySelector('#btn-theme-toggle i');
-  if (icon) {
-    icon.className = tema === 'dark' ? 'fa-solid fa-moon' : 'fa-solid fa-sun';
-  }
+  document.querySelector('#btn-theme-toggle use')?.setAttribute('href', tema === 'dark' ? '#ico-luna' : '#ico-sol');
   const toggle = document.getElementById('btn-theme-config');
   if (toggle) toggle.setAttribute('aria-checked', tema === 'dark' ? 'true' : 'false');
 }
@@ -512,6 +509,11 @@ function avisarCuadroIncoherente() {
 
 // ── Piezas visuales compartidas (spec 016) ───────────────────
 
+/** Icono de la lista que está al inicio de index.html. El texto al lado dice qué es. */
+function iconoHTML(nombre) {
+  return `<svg class="ico" aria-hidden="true"><use href="#ico-${nombre}"/></svg>`;
+}
+
 let _numEscudo = 0;
 
 /** Escudo con los colores de la competición. El texto al lado ya dice el nombre. */
@@ -545,7 +547,7 @@ function filaPartidoHTML(p) {
   const lado = (id, clase, gana) => {
     const j = jugadorPorId(id);
     return `<span class="match-player ${clase} ${p.jugado && !gana && ganador ? 'pierde' : ''}">
-      <span class="match-player-name">${gana ? '<i class="fa-solid fa-check" aria-hidden="true"></i><span class="oculto-visual">Ganó</span> ' : ''}${escHtml(j?.nombre || '?')}</span>
+      <span class="match-player-name">${gana ? `${iconoHTML('bien')}<span class="oculto-visual">Ganó</span> ` : ''}${escHtml(j?.nombre || '?')}</span>
       <span class="equipo">${escHtml(j?.equipo || '')}</span>
     </span>`;
   };
@@ -553,6 +555,45 @@ function filaPartidoHTML(p) {
     ? `<span class="match-score titulo"><span class="${ganaLocal ? 'gana' : ''}">${p.golesLocal}</span><span class="guion" aria-hidden="true"></span><span class="${ganaVisitante ? 'gana' : ''}">${p.golesVisitante}</span></span>`
     : null;
   return { local: lado(p.localId, '', ganaLocal), centro, visitante: lado(p.visitanteId, 'der', ganaVisitante) };
+}
+
+/** Lo que hizo el campeón, del primer paso al último. `marcador` si fue un cruce; `puntos` si fue su grupo. */
+function caminoCampeon() {
+  const id = estado.campeon;
+  const pasos = [];
+  const grupo = estado.grupos.find(g => g.jugadoresIds.includes(id));
+  if (grupo) {
+    const tabla = posicionesDeGrupo(grupo.id);
+    const puesto = tabla.findIndex(s => s.id === id);
+    pasos.push({ etapa: grupo.nombre, quien: `${puesto + 1}.º del grupo`, puntos: tabla[puesto].pts });
+  }
+  const cruces = estado.cruces.filter(c => c.localId === id || c.visitanteId === id).sort((a, b) => a.ronda - b.ronda);
+  cruces.forEach(c => {
+    const ronda = nombreRondaEliminacion(c.ronda).replace('Semifinales', 'Semifinal');
+    if (!c.visitanteId) { pasos.push({ etapa: ronda, quien: 'Pase directo' }); return; }
+    const legs = legsDeCruce(c.id);
+    const goles = [0, 0];
+    legs.forEach(p => {
+      const local = p.localId === id;
+      goles[0] += (local ? p.golesLocal : p.golesVisitante) || 0;
+      goles[1] += (local ? p.golesVisitante : p.golesLocal) || 0;
+    });
+    const porPenales = legs.some(p => p.desempateTipo === 'penales');
+    pasos.push({
+      etapa: `${ronda}${legs.length > 1 ? ', global' : ''}${porPenales ? ', por penales' : ''}`,
+      quien: jugadorPorId(c.localId === id ? c.visitanteId : c.localId)?.nombre || '?',
+      marcador: goles
+    });
+  });
+  return pasos;
+}
+
+function caminoHTML() {
+  const dato = p => p.marcador
+    ? `<span class="dato titulo">${p.marcador[0]}<span class="guion" aria-hidden="true"></span><span class="oculto-visual"> a </span>${p.marcador[1]}</span>`
+    : p.puntos === undefined ? '' : `<span class="dato titulo">${p.puntos} pts</span>`;
+  return `<ol class="camino" aria-label="Su camino al título">${caminoCampeon().map((p, i) =>
+    `<li style="--i:${i}"><span class="rival"><span class="etapa">${escHtml(p.etapa)}</span><span>${escHtml(p.quien)}</span></span>${dato(p)}</li>`).join('')}</ol>`;
 }
 
 /** Póster del campeón: el nombre se ajusta a su palabra más larga para no partirse. */
@@ -564,6 +605,7 @@ function posterCampeonHTML(campeon) {
       <svg viewBox="0 0 200 200"><g transform="translate(17 0) skewX(-10)"><path fill-rule="evenodd" fill="currentColor" d="M50 10h100v18h38v26c0 30-18 50-45 53-6 9-14 16-25 20v27h22v20h12v18H48v-18h12v-20h22v-27c-11-4-19-11-25-20C30 104 12 84 12 54V28h38V10Zm0 38H32v8c0 13 6 23 18 28V48Zm100 0v36c12-5 18-15 18-28v-8h-18Z"/><path fill="var(--gold)" d="M66 24h13v48c0 12 3 21 9 29-14-5-22-17-22-32V24Z"/></g></svg>
     </div>
     <div class="quien"><h2 class="titulo" style="--n:${largo}">${escHtml(nombre)}</h2><p>${campeon?.equipo ? `Campeón con ${escHtml(campeon.equipo)}` : 'Campeón del torneo'}</p></div>
+    ${caminoHTML()}
   </section>`;
 }
 
@@ -581,7 +623,7 @@ function inicializarSeleccionCompeticion() {
     btn.innerHTML = `
       ${escudoHTML(comp.id, 60)}
       <span class="titulo">${escHtml(comp.nombre)}</span>
-      <i class="fa-solid fa-chevron-right" aria-hidden="true"></i>
+      ${iconoHTML('adelante')}
     `;
     btn.addEventListener('click', () => elegirCompeticion(comp.id));
     container.appendChild(btn);
@@ -973,7 +1015,7 @@ function abrirModalImportarJugadores() {
       row.setAttribute('aria-checked', 'false');
       row.dataset.nombreNormalizado = j.nombreNormalizado;
       row.innerHTML = `
-        <span class="cl-check" aria-hidden="true"><i class="fa-solid fa-check"></i></span>
+        <span class="cl-check" aria-hidden="true">${iconoHTML('bien')}</span>
         <span class="cl-info"><span class="cl-nombre">${escHtml(j.nombre)}</span></span>
       `;
       row.addEventListener('click', () => toggleImportJugador(j.nombreNormalizado, row));
@@ -1239,8 +1281,8 @@ function elegirModoGrupos(modo) {
   document.getElementById('asignacion-manual-grupos').classList.toggle('hidden', !manual);
   const btn = document.getElementById('btn-realizar-sorteo');
   btn.innerHTML = manual
-    ? '<i class="fa-solid fa-check mr-2"></i>Confirmar grupos'
-    : '<i class="fa-solid fa-shuffle mr-2"></i>Realizar sorteo';
+    ? `${iconoHTML('bien')}Confirmar grupos`
+    : `${iconoHTML('sorteo')}Realizar sorteo`;
   btn.onclick = manual ? aplicarGruposManual : realizarSorteo;
   if (manual) renderizarAsignacionManual();
 }
@@ -1470,7 +1512,7 @@ function crearDraggableJugador(j) {
   el.dataset.jugadorId = j.id;
   el.draggable = true;
   el.innerHTML = `
-    <i class="fa-solid fa-grip-vertical suave text-sm"></i>
+    ${iconoHTML('agarre')}
     <div>
       <div class="text-sm font-semibold">${escHtml(j.nombre)}</div>
       <div class="text-sm suave">${escHtml(j.equipo)}</div>
@@ -1578,7 +1620,7 @@ function renderizarFaseGrupos() {
     // Tab
     const tab = document.createElement('button');
     tab.type = 'button';
-    tab.className = 'grupo-tab';
+    tab.className = 'pestana';
     marcarActivo(tab, idx === grupoActivo);
     tab.textContent = grupo.nombre;
     tab.onclick = () => {
@@ -1672,7 +1714,7 @@ function verificarFinFaseGrupos() {
       const btn = document.createElement('button');
       btn.id = 'btn-avanzar-clasificados';
       btn.className = 'btn-primary w-full mb-6 lg:col-span-2';
-      btn.innerHTML = '<i class="fa-solid fa-flag-checkered"></i>Definir clasificados';
+      btn.innerHTML = `${iconoHTML('llave')}Definir clasificados`;
       btn.onclick = () => {
         estado.fase = 'clasificados';
         guardar();
@@ -1958,7 +2000,7 @@ function renderizarClasificados() {
     marcarFila(row, sel);
     row.dataset.jugadorId = s.id;
     row.innerHTML = `
-      <span class="cl-check" aria-hidden="true"><i class="fa-solid fa-check"></i></span>
+      <span class="cl-check" aria-hidden="true">${iconoHTML('bien')}</span>
       <span class="cl-rank titulo">${i + 1}</span>
       <span class="cl-info">
         <span class="cl-nombre">${escHtml(j?.nombre || '?')}</span>
@@ -2152,7 +2194,7 @@ function renderizarEliminacion() {
   container.innerHTML = '';
 
   if (estado.partidos_eliminacion.length === 0) {
-    container.innerHTML = '<div class="empty-state"><i class="fa-solid fa-trophy"></i><p>La fase eliminatoria aún no ha comenzado</p></div>';
+    container.innerHTML = `<div class="empty-state">${iconoHTML('llave')}<p>La fase eliminatoria aún no ha comenzado</p></div>`;
     return;
   }
 
@@ -2161,7 +2203,7 @@ function renderizarEliminacion() {
   rondas.forEach(ronda => {
     const tab = document.createElement('button');
     tab.type = 'button';
-    tab.className = 'ronda-tab';
+    tab.className = 'pestana';
     marcarActivo(tab, ronda === rondaActiva);
     tab.textContent = nombreRondaEliminacion(ronda);
     tab.onclick = () => { rondaActiva = ronda; renderizarEliminacion(); };
@@ -2208,7 +2250,7 @@ function renderizarEliminacion() {
 
     const fila = (j, gana) => `
       <span class="fila-j ${p.jugado && p.ganadorId && !gana ? 'pierde' : ''}">
-        ${gana ? '<i class="fa-solid fa-check" aria-hidden="true"></i><span class="oculto-visual">Ganó</span>' : ''}
+        ${gana ? `${iconoHTML('bien')}<span class="oculto-visual">Ganó</span>` : ''}
         <span><span class="nombre">${escHtml(j?.nombre || 'Por definir')}</span><span class="equipo">${escHtml(j?.equipo || '')}</span></span>
       </span>`;
     const matchEl = document.createElement('button');
@@ -2599,7 +2641,7 @@ function vincularEventos() {
       const lista = document.getElementById('equipos-extra-lista');
       const item = document.createElement('div');
       item.className = 'flex items-center gap-2';
-      item.innerHTML = `<i class="fa-solid fa-check text-sm"></i>${escHtml(val)}`;
+      item.innerHTML = `${iconoHTML('bien')}${escHtml(val)}`;
       lista.appendChild(item);
       renderizarAsignacionEquipos();
     }
@@ -2810,7 +2852,7 @@ document.addEventListener('DOMContentLoaded', inicializar);
 
 // ── SERVICE WORKER (offline) ──────────────────────────────────
 // Solo bajo http(s): file:// debe seguir funcionando exactamente igual, sin intentos de
-// registro ni errores en consola (CLAUDE.md Principio I).
+// registro ni errores en consola (la app debe abrir con doble clic).
 
 if ((location.protocol === 'http:' || location.protocol === 'https:') && 'serviceWorker' in navigator) {
   let actualizando = false;

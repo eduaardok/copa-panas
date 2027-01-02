@@ -12,8 +12,6 @@ Gratis, sin cuenta, instalable como app y con uso sin conexión una vez cargada.
 ![HTML5](https://img.shields.io/badge/HTML5-E34F26?style=for-the-badge&logo=html5&logoColor=white)
 ![CSS3](https://img.shields.io/badge/CSS3-1572B6?style=for-the-badge&logo=css3&logoColor=white)
 ![JavaScript](https://img.shields.io/badge/JavaScript-F7DF1E?style=for-the-badge&logo=javascript&logoColor=black)
-![TailwindCSS](https://img.shields.io/badge/Tailwind_CSS-38B2AC?style=for-the-badge&logo=tailwind-css&logoColor=white)
-![Font Awesome](https://img.shields.io/badge/Font_Awesome-528DD7?style=for-the-badge&logo=font-awesome&logoColor=white)
 
 ![GitHub Pages](https://img.shields.io/badge/GitHub%20Pages-222222?style=for-the-badge&logo=github&logoColor=white)
 ![PWA Offline](https://img.shields.io/badge/PWA-Offline_Ready-fac21e?style=for-the-badge&logo=pwa&logoColor=white)
@@ -97,9 +95,9 @@ El resto de este documento describe la **app actual**.
 | Tecnología | Uso |
 |---|---|
 | HTML5 | Estructura |
-| CSS3 + Tailwind CDN | Estilos y layout, mobile-first y adaptado a desktop |
+| CSS3 | Estilos y acomodo, primero para celular y adaptado a escritorio |
 | JavaScript ES6+ | Toda la lógica, sin build ni bundlers |
-| Font Awesome CDN | Iconografía — cero emojis en toda la interfaz |
+| SVG propios | Iconos con la inclinación del logo, sin emojis |
 | Google Fonts (Saira) | Tipografía |
 | localStorage | Persistencia de datos del torneo |
 | Service Worker | Precache de la app y uso offline real tras la primera carga |
@@ -179,7 +177,7 @@ estos valores.
 
 ```
 copa-panas/
-├── index.html          — estructura HTML, CDN links, registro del service worker
+├── index.html          — estructura HTML e iconos SVG
 ├── styles.css           — estilos custom, animaciones, tema oscuro/claro
 ├── motor.js              — motor de torneo puro: calendario, posiciones, bracket
 ├── competiciones.js      — configuración por competición (pools, paletas, textos)
@@ -217,6 +215,12 @@ Herramientas de apoyo durante el desarrollo:
 
 La app no depende de ninguna de ellas para funcionar, y su configuración no se
 incluye en el repositorio.
+
+---
+
+## Licencia
+
+[MIT](./LICENSE). Puedes usar, copiar y modificar el código si conservas el aviso de autoría.
 
 ---
 

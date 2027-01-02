@@ -28,10 +28,15 @@
   color-scheme: light;
 }
 
+/* ── Reinicio: quita los estilos del navegador que estorban ── */
+*, *::before, *::after { box-sizing: border-box; border: 0 solid var(--linea); }
+h1, h2, h3, h4, p, ul { margin: 0; padding: 0; } h1, h2, h3, h4 { font-size: inherit; font-weight: inherit; } ul { list-style: none; }
+button, input, select { margin: 0; padding: 0; font: inherit; letter-spacing: inherit; color: inherit; } button { background: none; cursor: pointer; } :disabled { cursor: default; }
+img, svg { display: block; vertical-align: middle; } img { max-width: 100%; height: auto; }
+
 /* ── Base ── */
-*, *::before, *::after { box-sizing: border-box; }
 html { -webkit-text-size-adjust: 100%; -webkit-tap-highlight-color: transparent; scroll-padding: calc(84px + var(--safe-top)) 0 calc(96px + var(--safe-bottom)); scrollbar-color: var(--linea-control) var(--fondo); }
-body { margin: 0; min-height: 100vh; min-height: 100dvh; padding-top: calc(64px + var(--safe-top)); overscroll-behavior: none; background: var(--fondo); color: var(--texto); font: 400 1rem/1.45 'Saira', system-ui, sans-serif; accent-color: var(--marca); caret-color: var(--marca-texto); }
+body { margin: 0; min-height: 100vh; min-height: 100dvh; padding-top: calc(64px + var(--safe-top)); overscroll-behavior: none; background: var(--fondo); color: var(--texto); font: 400 1rem/1.5 'Saira', system-ui, sans-serif; accent-color: var(--marca); caret-color: var(--marca-texto); }
 ::selection { background: var(--marca); color: var(--tinta); }
 :focus-visible { outline: 3px solid var(--foco); outline-offset: 2px; }
 .hidden { display: none !important; }
@@ -39,6 +44,9 @@ body { margin: 0; min-height: 100vh; min-height: 100dvh; padding-top: calc(64px 
 h2.titulo { font-size: 2.25rem; } h3.titulo { font-size: 1.5rem; }
 .suave { color: var(--texto-2); }
 .oculto-visual { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+/* Iconos: crecen con la letra que los rodea */
+.ico { display: inline-block; flex: none; width: 1.25em; height: 1.25em; overflow: visible; vertical-align: -.25em; }
+.admin-registro-historial-equipo .ico { margin-right: 6px; }
 .scrollbar-hide { scrollbar-width: none; } .scrollbar-hide::-webkit-scrollbar { display: none; }
 
 /* ── Pantallas ── */
@@ -71,21 +79,20 @@ h2.titulo { font-size: 2.25rem; } h3.titulo { font-size: 1.5rem; }
 /* ── Navegación ── */
 #bottom-nav { --foco: #fff; display: flex; background: var(--tinta); border-top: 1px solid #3b3b3b; padding-bottom: var(--safe-bottom); }
 button.nav-tab { flex: 1; min-width: 0; min-height: 64px; display: grid; place-content: center; justify-items: center; gap: 3px; border: 0; background: none; color: #c4c4c4; font-size: .875rem; font-weight: 600; line-height: 1.3; cursor: pointer; }
-.nav-tab i { font-size: 1.125rem; } button.nav-tab.active { background: var(--marca); color: var(--tinta); font-weight: 800; font-style: italic; }
+.nav-tab .ico { width: 24px; height: 24px; } button.nav-tab.active { background: var(--marca); color: var(--tinta); font-weight: 800; font-style: italic; }
 .nav-tab:focus-visible { outline-offset: -5px; } .nav-tab.active:focus-visible { --foco: var(--tinta); }
 
 /* ── Botones: amarillo = principal, borde = secundaria, rojo = borrar ── */
-.btn-primary, .btn-secondary, .btn-danger, .btn-success, .btn-sortear-equipos, .mode-btn, .ronda-tab, .btn-clasificados-num, .penal-btn, .counter-btn, .btn-volver-competicion, .modal-close-btn, .admin-registro-btn, .btn-import-registro {
+.btn-primary, .btn-secondary, .btn-danger, .btn-success, .btn-sortear-equipos, .mode-btn, .btn-clasificados-num, .penal-btn, .counter-btn, .btn-volver-competicion, .modal-close-btn, .admin-registro-btn, .btn-import-registro {
   --relleno: transparent; --filo: var(--texto); position: relative; isolation: isolate; min-height: 50px; padding: 8px 22px; display: inline-flex; align-items: center; justify-content: center; gap: 10px;
   border: 0; background: none; color: var(--texto); font-weight: 600; line-height: 1.3; text-align: center; cursor: pointer; transition: transform var(--toque) var(--salida);
 }
-.btn-primary::before, .btn-secondary::before, .btn-danger::before, .btn-success::before, .btn-sortear-equipos::before, .mode-btn::before, .ronda-tab::before, .btn-clasificados-num::before, .penal-btn::before, .counter-btn::before, .btn-volver-competicion::before, .modal-close-btn::before, .admin-registro-btn::before, .btn-import-registro::before {
+.btn-primary::before, .btn-secondary::before, .btn-danger::before, .btn-success::before, .btn-sortear-equipos::before, .mode-btn::before, .btn-clasificados-num::before, .penal-btn::before, .counter-btn::before, .btn-volver-competicion::before, .modal-close-btn::before, .admin-registro-btn::before, .btn-import-registro::before {
   content: ''; position: absolute; z-index: -1; inset: 0 4px; background: var(--relleno); border: 2px solid var(--filo); border-radius: var(--radio); transform: skewX(var(--inclina));
 }
-[class*="btn"]:not(#btn-theme-toggle):focus-visible, .ronda-tab:focus-visible { outline: none; }
-[class*="btn"]:focus-visible::before, .ronda-tab:focus-visible::before { outline: 3px solid var(--foco); outline-offset: 3px; }
-[class*="btn"]:not(:disabled):active, .ronda-tab:active { transform: scale(.97); }
-button.btn-primary i, button.btn-secondary i, button.btn-danger i, button.btn-success i, button.mode-btn i, .btn-sortear-equipos i, label.btn-secondary i { margin: 0; }
+[class*="btn"]:not(#btn-theme-toggle):focus-visible { outline: none; }
+[class*="btn"]:focus-visible::before { outline: 3px solid var(--foco); outline-offset: 3px; }
+[class*="btn"]:not(:disabled):active { transform: scale(.97); }
 .btn-primary, .btn-success, .btn-sortear-equipos { --relleno: var(--marca); --filo: var(--marca); color: var(--tinta); font-style: italic; font-weight: 800; font-size: 1.125rem; }
 [data-theme="light"] .btn-primary, [data-theme="light"] .btn-success, [data-theme="light"] .btn-sortear-equipos { --filo: var(--tinta); }
 .btn-primary:disabled { --relleno: var(--mas-alto) !important; --filo: var(--mas-alto) !important; color: var(--texto-2); cursor: not-allowed; }
@@ -95,13 +102,13 @@ button.btn-primary i, button.btn-secondary i, button.btn-danger i, button.btn-su
 .modal-close-btn, .admin-registro-btn, .btn-volver-competicion { --filo: transparent; color: inherit; font-size: 1.25rem; } .admin-registro-btn { width: 44px; min-height: 44px; font-size: 1rem; }
 .btn-import-registro { min-height: 44px; font-size: .875rem; }
 /* Opciones que se eligen: la activa se rellena y suma un visto */
-.mode-btn, .ronda-tab, .btn-clasificados-num, .penal-btn { --filo: var(--linea-control); padding: 8px 14px; overflow-wrap: anywhere; } .ronda-tab { flex: none; }
-.mode-btn.active, .ronda-tab.active, .btn-clasificados-num.active, .penal-btn.active { --relleno: var(--marca); --filo: var(--marca); color: var(--tinta); font-style: italic; font-weight: 800; }
-[data-theme="light"] :is(.mode-btn, .ronda-tab, .btn-clasificados-num, .penal-btn).active { --filo: var(--tinta); }
+.mode-btn, .btn-clasificados-num, .penal-btn { --filo: var(--linea-control); padding: 8px 14px; overflow-wrap: anywhere; }
+.mode-btn.active, .btn-clasificados-num.active, .penal-btn.active { --relleno: var(--marca); --filo: var(--marca); color: var(--tinta); font-style: italic; font-weight: 800; }
+[data-theme="light"] :is(.mode-btn, .btn-clasificados-num, .penal-btn).active { --filo: var(--tinta); }
 .mode-btn.active::after, .btn-clasificados-num.active::after, .penal-btn.active::after { content: ''; order: -1; flex: none; width: 7px; height: 13px; margin-top: -4px; border: solid currentColor; border-width: 0 3.5px 3.5px 0; transform: rotate(40deg); }
 #btn-formato-final-heredar { flex-basis: 100%; }
 .enlace { min-height: 44px; border: 0; background: none; color: inherit; font-weight: 600; text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 4px; cursor: pointer; }
-#screen-clasificados .opciones-rapidas, #rondas-tabs { padding: 4px 4px 8px; }
+#screen-clasificados .opciones-rapidas { padding: 4px 4px 8px; }
 
 /* ── Formularios ── */
 .form-group { margin-bottom: 28px; }
@@ -111,7 +118,7 @@ button.btn-primary i, button.btn-secondary i, button.btn-danger i, button.btn-su
 .form-input::placeholder, .jugador-input::placeholder { color: var(--texto-2); opacity: 1; }
 .form-input.error, .admin-registro-input.error, .equipo-select.error { border-bottom-color: var(--rojo); }
 .form-input[readonly] { width: 72px; flex: none; padding: 0; border: 0; background: none; text-align: center; font-size: 2.25rem; }
-.logo-upload-area { display: grid; justify-items: center; padding: 20px; border: 2px dashed var(--linea-control); border-radius: var(--radio); text-align: center; cursor: pointer; } .logo-upload-area i { font-size: 1.5rem; margin-bottom: 8px; } #logo-preview-img { width: 96px; height: 96px; object-fit: contain; }
+.logo-upload-area { display: grid; justify-items: center; padding: 20px; border: 2px dashed var(--linea-control); border-radius: var(--radio); text-align: center; cursor: pointer; } .logo-upload-area .ico { width: 32px; height: 32px; margin-bottom: 8px; } #logo-preview-img { width: 96px; height: 96px; object-fit: contain; }
 button.toggle-switch { position: relative; flex: none; width: 64px; height: 44px; border: 0; background: none; cursor: pointer; }
 .toggle-switch::before { content: ''; position: absolute; inset: 6px 3px; border: 2px solid var(--linea-control); border-radius: var(--radio); transform: skewX(var(--inclina)); }
 .toggle-thumb { position: absolute; top: 12px; left: 10px; width: 20px; height: 20px; background: var(--linea-control); border-radius: 2px; transform: skewX(var(--inclina)); transition: transform var(--toque) var(--salida); }
@@ -124,12 +131,12 @@ button.toggle-switch { position: relative; flex: none; width: 64px; height: 44px
 /* Con un diálogo abierto, el aviso sale arriba para no tapar sus botones */
 body:has(.modal-overlay:not(.hidden)) .toast { bottom: auto; top: calc(12px + var(--safe-top)); }
 .aviso-version { position: fixed; z-index: 55; left: 16px; right: 16px; bottom: calc(84px + var(--safe-bottom)); display: grid; gap: 12px; padding: 16px; background: var(--mas-alto); border-top: 6px solid var(--marca); font-weight: 600; } .aviso-version button { flex: 1; }
-.empty-state { padding: 48px 20px; text-align: center; color: var(--texto-2); } .empty-state i { display: block; margin-bottom: 12px; font-size: 2.5rem; }
+.empty-state { padding: 48px 20px; text-align: center; color: var(--texto-2); } .empty-state .ico { width: 48px; height: 48px; margin-bottom: 12px; }
 
 /* ── Elegir competición ── */
 #lista-competiciones { border-top: 1px solid var(--linea); }
 button.competicion-card { width: 100%; min-height: 96px; padding: 12px 0; display: flex; align-items: center; gap: 16px; border: 0; border-bottom: 1px solid var(--linea); background: none; color: inherit; text-align: left; cursor: pointer; }
-.competicion-card .titulo { flex: 1; font-size: 1.875rem; } .competicion-card > i { color: var(--marca-texto); font-size: 1.25rem; transition: transform var(--toque) var(--salida); } .competicion-card:active > i { transform: translateX(6px); }
+.competicion-card .titulo { flex: 1; font-size: 1.875rem; } .competicion-card > .ico { color: var(--marca-texto); font-size: 1.25rem; transition: transform var(--toque) var(--salida); } .competicion-card:active > .ico { transform: translateX(6px); }
 .escudo { flex: none; display: block; } .escudo text { font: italic 900 25px 'Saira', sans-serif; font-stretch: 84%; }
 
 /* ── Jugadores: una línea por persona, con su dorsal ── */
@@ -145,7 +152,7 @@ button.competicion-card { width: 100%; min-height: 96px; padding: 12px 0; displa
 .cabeza-select-row label { width: 84px; flex: none; font-weight: 600; }
 .cruce-row { padding: 12px 0; } .cruce-label { margin-bottom: 8px; font-weight: 600; } .cruce-row select { width: 50%; }
 .admin-registro-acciones { display: flex; flex: none; } .admin-registro-edit-wrap { flex: 1; min-width: 0; } .admin-registro-edit-error { margin-top: 4px; font-size: .875rem; color: var(--rojo); }
-.admin-registro-btn-borrar { color: var(--rojo); } .admin-registro-btn-historial.expanded i { transform: rotate(180deg); }
+.admin-registro-btn-borrar { color: var(--rojo); } .admin-registro-btn-historial.expanded .ico { transform: rotate(180deg); }
 .admin-registro-historial { padding: 0 0 12px; font-size: .875rem; } .admin-registro-historial-item { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 2px 12px; padding: 6px 0; } .admin-registro-historial-equipo { font-weight: 600; } .admin-registro-historial-competicion, .admin-registro-historial-fecha, .admin-registro-historial-vacio { color: var(--texto-2); }
 
 /* ── Grupos a mano ── */
@@ -154,8 +161,8 @@ button.competicion-card { width: 100%; min-height: 96px; padding: 12px 0; displa
 
 /* ── Pestañas de grupo ── */
 .pestanas { display: flex; gap: 4px; overflow-x: auto; margin: -20px -16px 20px; padding: 0 6px; }
-button.grupo-tab { position: relative; flex: none; min-height: 54px; padding: 0 12px; border: 0; background: none; color: var(--texto-2); font-weight: 600; cursor: pointer; } button.grupo-tab.active { color: var(--marca-texto); font-weight: 800; font-style: italic; font-size: 1.125rem; }
-.grupo-tab.active::after { content: ''; position: absolute; inset: auto 8px 4px; height: 5px; background: var(--marca); transform: skewX(-30deg); } .grupo-tab:focus-visible { outline-offset: -4px; }
+button.pestana { position: relative; flex: none; min-height: 54px; padding: 0 12px; border: 0; background: none; color: var(--texto-2); font-weight: 600; cursor: pointer; } button.pestana.active { color: var(--marca-texto); font-weight: 800; font-style: italic; font-size: 1.125rem; }
+.pestana.active::after { content: ''; position: absolute; inset: auto 8px 4px; height: 5px; background: var(--marca); transform: skewX(-30deg); } .pestana:focus-visible { outline-offset: -4px; }
 
 /* ── Tabla de posiciones ── */
 .standings-table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
@@ -170,7 +177,7 @@ button.grupo-tab { position: relative; flex: none; min-height: 54px; padding: 0 
 
 /* ── Partidos ── */
 .match-card { width: 100%; min-height: 66px; padding: 10px 0; display: grid; grid-template-columns: minmax(0,1fr) auto minmax(0,1fr); align-items: center; gap: 12px; border: 0; background: none; color: inherit; text-align: left; line-height: 1.3; } button.match-card { cursor: pointer; } .match-card + .match-card { border-top: 1px solid var(--linea); }
-.match-player { min-width: 0; } .match-player.der { text-align: right; } .match-player-name { display: block; font-weight: 600; overflow-wrap: anywhere; } .match-player-name i { color: var(--verde); font-size: .875rem; } .pierde .match-player-name { font-weight: 400; color: var(--texto-2); }
+.match-player { min-width: 0; } .match-player.der { text-align: right; } .match-player-name { display: block; font-weight: 600; overflow-wrap: anywhere; } .match-player-name .ico { color: var(--verde); font-size: .875rem; } .pierde .match-player-name { font-weight: 400; color: var(--texto-2); }
 .match-score { display: grid; grid-template-columns: minmax(1ch,auto) 12px minmax(1ch,auto); align-items: center; justify-content: center; gap: 9px; min-width: 88px; font-size: 2.25rem; color: var(--texto-2); } .match-score .gana { color: var(--marca-texto); }
 .guion { display: block; width: 12px; height: 4px; background: var(--linea-control); transform: skewX(var(--inclina)); }
 .anotar { position: relative; isolation: isolate; min-height: 44px; min-width: 88px; padding: 0 16px; display: grid; place-items: center; font-weight: 800; font-style: italic; color: var(--marca-texto); transition: transform var(--toque) var(--salida); } .anotar::before { content: ''; position: absolute; z-index: -1; inset: 0; border: 2px solid currentColor; border-radius: var(--radio); transform: skewX(var(--inclina)); }
@@ -181,7 +188,7 @@ button.match-card:active .anotar { transform: scale(.95); }
 .bracket-phase-label { margin-bottom: 16px; font-size: 1.5rem; } .bracket-round { display: grid; gap: 16px; align-items: start; }
 .cruce { width: 100%; padding: 0; display: block; border: 0; color: inherit; text-align: left; line-height: 1.3; } button.cruce, div.cruce { background: var(--alto); } button.cruce { cursor: pointer; }
 .cruce .cuerpo { display: flex; min-height: 124px; } .cruce .nombres { flex: 1; min-width: 0; display: grid; grid-auto-rows: 1fr; } .cruce .fila-j { display: flex; align-items: center; gap: 8px; padding: 6px 14px; min-width: 0; } .cruce .fila-j + .fila-j { border-top: 2px solid var(--fondo); }
-.cruce .fila-j > span { min-width: 0; } .cruce .nombre { display: block; font-weight: 700; overflow-wrap: anywhere; } .cruce .pierde .nombre { font-weight: 400; color: var(--texto-2); } .cruce .fila-j i { color: var(--verde); font-size: .875rem; }
+.cruce .fila-j > span { min-width: 0; } .cruce .nombre { display: block; font-weight: 700; overflow-wrap: anywhere; } .cruce .pierde .nombre { font-weight: 400; color: var(--texto-2); } .cruce .fila-j .ico { color: var(--verde); font-size: .875rem; }
 .cruce .goles { flex: none; width: 4rem; display: grid; grid-auto-rows: 1fr; border-left: 2px solid var(--fondo); color: var(--marca-texto); } .cruce .goles > span { display: grid; place-items: center; font-size: 2.25rem; } .cruce .goles > span + span { border-top: 2px solid var(--fondo); } .cruce .goles .menos { color: var(--texto-2); }
 .cruce .falta { flex: none; width: 6rem; display: grid; place-items: center; background: var(--marca); color: var(--tinta); font-weight: 800; font-style: italic; }
 .cruce .pie { display: block; padding: 8px 14px; border-top: 2px solid var(--fondo); font-size: .875rem; color: var(--texto-2); overflow-wrap: anywhere; } .cruce .leg { border: 0; border-bottom: 2px solid var(--fondo); }
@@ -196,7 +203,7 @@ button.clasificado-row { width: 100%; min-height: 58px; padding: 6px 0; display:
 
 /* ── Sorteo ── */
 .sorteo-bombo { position: relative; isolation: isolate; width: 104px; height: 92px; display: grid; place-items: center; color: var(--tinta); font-size: 2.75rem; } .sorteo-bombo::before { content: ''; position: absolute; z-index: -1; inset: 0; background: var(--marca); border-radius: var(--radio); transform: skewX(var(--inclina)); }
-.sorteo-bombo.spinning i { animation: bombo 240ms var(--salida) infinite alternate; }
+.sorteo-bombo.spinning .ico { animation: bombo 240ms var(--salida) infinite alternate; }
 .sorteo-jugador-item { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 48px; padding: 6px 0; border-bottom: 1px solid var(--linea); line-height: 1.3; animation: repartir 280ms var(--salida); } .sorteo-jugador-item .nombre { font-weight: 600; overflow-wrap: anywhere; } .sorteo-jugador-item .titulo { flex: none; max-width: 50%; font-size: 1.25rem; text-align: right; }
 
 /* ── Diálogos ── */
@@ -212,13 +219,22 @@ button.clasificado-row { width: 100%; min-height: 58px; padding: 6px 0; display:
 .score-input { display: block; width: 100%; height: 124px; padding: 0; border: 0; background: none; color: var(--tinta); text-align: center; font-size: 6rem; letter-spacing: -.04em; caret-color: var(--tinta); -moz-appearance: textfield; } .score-input:focus-visible { outline: none; } .score-input::selection { background: rgba(12,12,12,.2); color: var(--tinta); } .score-input::-webkit-inner-spin-button, .score-input::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
 
 /* ── Campeón: las franjas de la cabecera siguen hacia abajo y cruzan el póster ── */
-.campeon { position: relative; overflow: hidden; margin: -24px -16px 40px; min-height: calc(100vh - 190px); min-height: calc(100svh - 190px - var(--safe-bottom)); display: grid; grid-template-rows: minmax(220px, 1fr) auto; background: var(--gold); color: var(--tinta); }
-.campeon .gala { position: relative; display: grid; align-items: end; padding: 24px 16px 0; } .campeon .gala > i { position: absolute; top: -10%; bottom: 0; right: 96px; width: 44px; background: var(--franja-1); transform: skewX(var(--inclina)); transform-origin: top; animation: caer var(--momento) var(--salida) backwards; } .campeon .gala > i + i { right: 30px; background: var(--franja-2); animation-delay: 80ms; }
-.campeon svg { position: relative; width: min(46vw, 280px); animation: alzar var(--momento) var(--salida) 120ms backwards; }
-.campeon .quien { min-width: 0; padding: 12px 16px 28px; } .campeon .quien p { margin-top: 8px; font-size: 1.25rem; font-weight: 600; }
-.campeon .titulo { --ancho: 100vw; padding-right: .08em; font-size: clamp(2.5rem, calc((var(--ancho) - 40px) / (var(--n) * .46)), 7.5rem); line-height: .88; letter-spacing: -.035em; animation: descubrir var(--momento) var(--salida) 200ms backwards; }
+.campeon { position: relative; overflow: hidden; margin: -24px -16px 40px; min-height: calc(100vh - 190px); min-height: calc(100svh - 190px - var(--safe-bottom)); display: grid; grid-template-rows: minmax(150px, 1fr) auto auto; background: var(--gold); color: var(--tinta); }
+.campeon .gala { position: relative; display: grid; align-items: end; padding: 20px 16px 0; } .campeon .gala > i { position: absolute; top: -10%; bottom: 0; right: 96px; width: 44px; background: var(--franja-1); transform: skewX(var(--inclina)); transform-origin: top; animation: caer var(--momento) var(--salida) backwards; } .campeon .gala > i + i { right: 30px; background: var(--franja-2); animation-delay: 80ms; }
+.campeon svg { position: relative; width: min(32vw, 200px); animation: alzar var(--momento) var(--salida) 120ms backwards; }
+.campeon .quien { min-width: 0; padding: 12px 16px 20px; } .campeon .quien p { margin-top: 8px; font-size: 1.25rem; font-weight: 600; }
+.campeon h2 { --ancho: 100vw; padding: 0 .08em .1em 0; font-size: clamp(2.5rem, calc((var(--ancho) - 40px) / (var(--n) * .46)), 7.5rem); line-height: .88; letter-spacing: -.035em; animation: descubrir var(--momento) var(--salida) 200ms backwards; }
 
 /* En la llave acompaña al cuadro: no ocupa toda la pantalla */
+/* Su camino: cada paso pesa más hasta la final */
+.camino { min-width: 0; margin: 0; padding: 0 16px 24px; list-style: none; }
+.camino li { display: flex; align-items: flex-end; justify-content: space-between; gap: 12px; padding: 10px 0; border-top: 2px solid var(--tinta); animation: llegar 280ms var(--salida) calc(420ms + var(--i) * 60ms) backwards; }
+.camino .rival { display: grid; min-width: 0; overflow-wrap: anywhere; font-size: 1.125rem; font-weight: 600; } .camino .etapa { font-size: .875rem; font-weight: 600; }
+.campeon .dato { flex: none; display: flex; align-items: center; gap: .16em; font-size: 2rem; } .camino .guion { width: .3em; height: .1em; background: currentColor; }
+.camino li:last-child { padding-top: 14px; border-top-width: 6px; } .camino li:last-child .rival { font-size: 1.5rem; font-weight: 800; } .camino li:last-child .etapa { font-size: .875rem; } .camino li:last-child .dato { font-size: 4.5rem; line-height: .85; }
+@keyframes llegar { from { transform: translateX(-18px) skewX(-10deg); opacity: 0; } }
+/* En la pantalla Llave, los cruces de abajo ya cuentan el camino */
+@media (max-width: 1023.9px) { #bracket-container .camino { display: none; } }
 #bracket-container .campeon { min-height: 0; margin-top: 8px; }
 
 /* ── Movimiento ── */
@@ -233,9 +249,9 @@ button.clasificado-row { width: 100%; min-height: 58px; padding: 6px 0; display:
 @keyframes descubrir { from { clip-path: polygon(0 0, 0 0, -12% 100%, -12% 100%); } to { clip-path: polygon(0 0, 112% 0, 100% 100%, -12% 100%); } }
 
 @media (hover: hover) and (pointer: fine) {
-  .btn-secondary:hover, .counter-btn:hover, .modal-close-btn:hover, .admin-registro-btn:hover, .btn-import-registro:hover, :is(.mode-btn, .ronda-tab, .btn-clasificados-num, .penal-btn):not(.active):hover { --relleno: var(--mas-alto); }
+  .btn-secondary:hover, .counter-btn:hover, .modal-close-btn:hover, .admin-registro-btn:hover, .btn-import-registro:hover, :is(.mode-btn, .btn-clasificados-num, .penal-btn):not(.active):hover { --relleno: var(--mas-alto); }
   :is(.btn-primary, .btn-success, .btn-sortear-equipos):not(:disabled):hover { --relleno: var(--marca-viva); } .btn-danger:hover { --relleno: var(--rojo-tenue); } .bloque .btn-volver-competicion:hover { --relleno: var(--marca-viva); }
-  .competicion-card:hover .titulo, .nav-tab:not(.active):hover, button.match-card:hover .match-player-name { text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 4px; } .competicion-card:hover > i { transform: translateX(6px); }
+  .competicion-card:hover .titulo, .nav-tab:not(.active):hover, button.match-card:hover .match-player-name { text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 4px; } .competicion-card:hover > .ico { transform: translateX(6px); }
   button.match-card:hover .anotar { color: var(--tinta); } button.match-card:hover .anotar::before { background: var(--marca); border-color: var(--marca-texto); } button.cruce:hover { background: var(--mas-alto); } button.cruce:hover .falta { background: var(--marca-viva); }
 }
 @media (max-width: 359.9px) { .match-card { gap: 8px; } .match-score { min-width: 72px; font-size: 1.75rem; gap: 6px; } .anotar { min-width: 72px; padding: 0 10px; } .mode-btn { padding: 8px 10px; font-size: .9375rem; } }
@@ -255,20 +271,31 @@ button.clasificado-row { width: 100%; min-height: 58px; padding: 6px 0; display:
   .header-inner { height: 76px; padding: 0 24px; } #header-wordmark { height: 48px; } #header-title { font-size: 1.75rem; } .franjas { gap: 12px; } .franjas i { width: 16px; }
   body:has(#bottom-nav:not(.hidden)) #header-brand { padding-right: 500px; }
   #bottom-nav { --foco: var(--tinta); top: var(--safe-top); bottom: auto; left: auto; right: calc(max(0px, (100vw - 1200px) / 2) + 144px); height: 76px; align-items: center; gap: 4px; padding: 0; border: 0; background: none; }
-  button.nav-tab { position: relative; isolation: isolate; flex: none; min-height: 48px; padding: 0 18px; display: flex; align-items: center; gap: 8px; color: var(--tinta); font-size: 1rem; } button.nav-tab.active { background: none; color: var(--marca); } .nav-tab.active::before { content: ''; position: absolute; z-index: -1; inset: 0; background: var(--tinta); transform: skewX(var(--inclina)); } .nav-tab:focus-visible { outline-offset: 2px; } .nav-tab i { font-size: 1rem; }
+  button.nav-tab { position: relative; isolation: isolate; flex: none; min-height: 48px; padding: 0 18px; display: flex; align-items: center; gap: 8px; color: var(--tinta); font-size: 1rem; } button.nav-tab.active { background: none; color: var(--marca); } .nav-tab.active::before { content: ''; position: absolute; z-index: -1; inset: 0; background: var(--tinta); transform: skewX(var(--inclina)); } .nav-tab:focus-visible { outline-offset: 2px; } .nav-tab .ico { width: 20px; height: 20px; }
   .bloque { margin: 0 0 40px; padding: 32px 32px calc(32px + var(--corte)); } .pestanas { margin-top: -12px; }
   #lista-competiciones { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); column-gap: 48px; }
   /* Posiciones y partidos a la vez */
   #grupos-content { display: grid; grid-template-columns: minmax(0,1.15fr) minmax(0,1fr); gap: 24px 56px; align-items: start; } #grupos-content > .posiciones { position: sticky; top: 104px; }
   #dashboard-grupos .tablas { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 32px 48px; } .rondas-resumen { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 8px 48px; align-items: start; }
   .bracket-round { grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); }
-  .campeon { margin: 0 0 48px; min-height: 360px; grid-template: auto / 300px minmax(0,1fr); align-items: center; } .campeon .gala { align-self: stretch; align-items: center; padding: 24px 0 24px 32px; } .campeon .gala > i { right: 40px; width: 52px; bottom: -10%; } .campeon .gala > i + i { right: -36px; } .campeon svg { width: 210px; } .campeon .quien { padding: 32px 24px 32px 72px; } .campeon .titulo { --ancho: calc(min(100vw, 1200px) - 420px); }
+  .campeon { margin: 0 0 48px; min-height: 360px; grid-template: auto / 300px minmax(0,1fr) 400px; align-items: center; } .camino { padding: 24px 32px 24px 0; } .campeon .gala { align-self: stretch; align-items: center; padding: 24px 0 24px 32px; } .campeon .gala > i { right: 40px; width: 52px; bottom: -10%; } .campeon .gala > i + i { right: -36px; } .campeon svg { width: 210px; } .campeon .quien { padding: 32px 24px 32px 72px; } .campeon h2 { --ancho: calc(min(100vw, 1200px) - 820px); }
   .aviso-version { bottom: 24px; right: 24px; } .toast { bottom: 32px; }
 }
+/* ── Ajustes sueltos de acomodo ──
+   Van después de los componentes para poder corregirlos. Los espacios siguen pasos de 4 px. */
+.fixed { position: fixed; } .top-0 { top: 0; } .bottom-0 { bottom: 0; } .left-0 { left: 0; } .right-0 { right: 0; } .z-40 { z-index: 40; }
+.flex { display: flex; } .flex-col { flex-direction: column; } .flex-wrap { flex-wrap: wrap; } .flex-1 { flex: 1 1 0%; } .shrink-0 { flex-shrink: 0; } .items-center { align-items: center; } .justify-between { justify-content: space-between; } .gap-2 { gap: 8px; } .gap-3 { gap: 12px; }
+.w-20 { width: 80px; } .w-full { width: 100%; } .max-h-64 { max-height: 256px; } .max-h-96 { max-height: 384px; } .overflow-x-auto { overflow-x: auto; } .overflow-y-auto { overflow-y: auto; }
+.mx-auto { margin-inline: auto; } .mt-0\.5 { margin-top: 2px; } .mt-1 { margin-top: 4px; } .mt-2 { margin-top: 8px; } .mt-3 { margin-top: 12px; } .mt-4 { margin-top: 16px; } .mt-6 { margin-top: 24px; } .mt-8 { margin-top: 32px; }
+.mb-1 { margin-bottom: 4px; } .mb-2 { margin-bottom: 8px; } .mb-3 { margin-bottom: 12px; } .mb-4 { margin-bottom: 16px; } .mb-5 { margin-bottom: 20px; } .mb-6 { margin-bottom: 24px; } .mb-8 { margin-bottom: 32px; } .pb-2 { padding-bottom: 8px; } .py-4 { padding-block: 16px; }
+.space-y-1 > * + * { margin-top: 4px; } .space-y-3 > * + * { margin-top: 12px; } .space-y-4 > * + * { margin-top: 16px; }
+.text-left { text-align: left; } .text-center { text-align: center; } .text-sm { font-size: .875rem; line-height: 1.25rem; } .font-medium { font-weight: 500; } .font-semibold { font-weight: 600; }
+@media (min-width: 1024px) { .lg\:col-span-2 { grid-column: span 2; } }
+
 /* ── Movimiento reducido: se aparece, no se desplaza ── */
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { transition-property: opacity, background-color !important; }
-  .modal-box, .toast, .sorteo-jugador-item { animation-name: aparecer; } .sorteo-bombo.spinning i { animation: none; } .campeon .gala > i, .campeon svg, .campeon .titulo { animation: aparecer 300ms ease backwards; }
-  [class*="btn"]:not(:disabled):active, .ronda-tab:active, button.match-card:active .anotar { transform: none; }
+  .modal-box, .toast, .sorteo-jugador-item { animation-name: aparecer; } .sorteo-bombo.spinning .ico { animation: none; } .campeon .gala > i, .campeon svg, .campeon h2, .camino li { animation: aparecer 300ms ease backwards; }
+  [class*="btn"]:not(:disabled):active, button.match-card:active .anotar { transform: none; }
 }
 @media (forced-colors: active) { .app-header, .bloque, .modal-box, .toast { border: 1px solid CanvasText; } .active::before, .selected .cl-check::before { border-color: Highlight; } .nav-tab.active { outline: 2px solid Highlight; outline-offset: -2px; } }

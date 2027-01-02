@@ -1,7 +1,7 @@
 // Service worker de Copa Panas — habilita uso offline real después de una primera carga
 // exitosa con conexión. Ver specs/007-cierre-pendientes-v2/contracts/service-worker-contract.md.
 //
-// Restricciones no negociables (ver plan.md / CLAUDE.md Principio I):
+// Restricciones no negociables (specs/007-cierre-pendientes-v2/plan.md):
 // - Rutas siempre relativas al scope de registro (el sitio se sirve bajo un subpath en
 //   GitHub Pages) — nunca con "/" inicial, nunca el nombre del repositorio.
 // - Una versión nueva no interrumpe un torneo abierto: queda en espera y solo se activa
@@ -9,7 +9,7 @@
 
 // Huella del contenido de SHELL_LOCAL. Si cambia un archivo y no la huella, las apps ya
 // guardadas nunca reciben el cambio. `node tests/huella.mjs` la actualiza y las pruebas la revisan.
-const HUELLA = '8717ba9c';
+const HUELLA = '66948f65';
 const CACHE_NAME = `copa-panas-${HUELLA}`;
 
 const SHELL_LOCAL = [
@@ -30,11 +30,9 @@ const SHELL_LOCAL = [
 
 const EXTERNOS = [
   'https://fonts.googleapis.com/css2?family=Saira:ital,wdth,wght@0,100,400..900;1,75..125,400..900&display=swap',
-  'https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css',
-  'https://cdn.tailwindcss.com',
 ];
 
-const HOSTS_RUNTIME_CACHEABLES = ['fonts.gstatic.com', 'cdnjs.cloudflare.com'];
+const HOSTS_RUNTIME_CACHEABLES = ['fonts.gstatic.com'];
 
 function esOrigenCacheable(url) {
   try {

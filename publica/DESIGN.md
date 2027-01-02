@@ -51,6 +51,7 @@ La app se viste como una camiseta: amarillo y negro lisos, cortes inclinados y n
 ## Color
 
 - **Amarillo y negro son de la app** y no cambian con el torneo. Oscuro: negro con amarillo. Claro: blanco con amarillo y negro.
+- **El campeón**: copa, nombre y su camino en filas que ganan peso hasta la final. En una liga, el podio.
 - **Los colores del torneo** solo aparecen en el escudo, en las dos franjas de la cabecera y en la pantalla del campeón.
 - El amarillo nunca es texto sobre blanco: ahí es fondo, con texto negro encima.
 - Verde es ganador y rojo es borrar o error. Siempre van con un icono o una palabra.
@@ -65,6 +66,7 @@ Una sola familia, Saira. Negra, cursiva y algo estrecha (clase `.titulo`) para t
 - Inclinados: botones, opciones, puestos y franjas. Rectos: tablas, filas, campos de texto y ventanas.
 - La inclinación se dibuja en una capa `::before`, para que ni el texto ni el contorno de foco se deformen o se corten.
 - Esquinas de 4 px. Sin sombras: las superficies se separan con tono o con una línea.
+- **Pestañas** (grupos y rondas): texto con subrayado inclinado. El botón inclinado es para acciones y opciones, y el relleno amarillo marca la principal.
 - Listas con líneas, no tarjetas. Amplio en inicio y campeón; compacto en tablas y partidos.
 - `.bloque` es la zona amarilla con base inclinada. Una por pantalla, arriba.
 

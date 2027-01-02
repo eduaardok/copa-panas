@@ -4,6 +4,7 @@ import * as T from '../src/datos/torneo';
 import { leerPlantilla, leerTorneo, LIMITES, revisar, type Config, type Torneo } from '../src/datos/esquema';
 import { combinarPlantillas, PLANTILLAS_INCLUIDAS } from '../src/datos/plantillas';
 import { contraste, PALETAS, textoSobre, variablesDeEstilo } from '../src/datos/colores';
+import { buscarEquipos } from '../src/datos/buscar';
 import { crearAlmacen } from '../src/datos/almacen';
 import { convertirV1, esDeV1 } from '../src/datos/importar-v1';
 
@@ -210,4 +211,54 @@ describe('rediseño (spec 015)', () => {
   test('las paletas listas tienen texto blanco legible', () => {
     for (const p of PALETAS) expect(contraste('#ffffff', p.colores.primario)).toBeGreaterThanOrEqual(4.5);
   });
+});
+
+describe('buscar equipos', () => {
+  const lista = ['Argentina', 'Países Bajos', 'Bélgica', 'Croacia', 'Corea del Sur', 'Arabia Saudita', 'Brasil'];
+  test('ignora tildes, mayúsculas y espacios', () => {
+    expect(buscarEquipos(lista, ' BELGICA ')).toEqual(['Bélgica']);
+    expect(buscarEquipos(lista, 'paises b')).toEqual(['Países Bajos']);
+  });
+  test('primero lo que empieza igual, luego lo que lo contiene', () => {
+    expect(buscarEquipos(lista, 'ar').slice(0, 2)).toEqual(['Argentina', 'Arabia Saudita']);
+    expect(buscarEquipos(lista, 'sur')).toEqual(['Corea del Sur']);
+  });
+  test('perdona errores pequeños', () => {
+    expect(buscarEquipos(lista, 'croasia')).toEqual(['Croacia']);
+    expect(buscarEquipos(lista, 'arjent')).toEqual(['Argentina']);
+    expect(buscarEquipos(lista, 'brazil')).toEqual(['Brasil']);
+  });
+  test('vacío devuelve todo y lo desconocido, nada', () => {
+    expect(buscarEquipos(lista, '  ')).toEqual(lista);
+    expect(buscarEquipos(lista, 'Los del barrio')).toEqual([]);
+  });
+});
+
+describe('camino del campeón (spec 017)', () => {
+  test('grupo, cada cruce y la final, siempre desde el lado del campeón', () => {
+    for (let n = 4; n <= 32; n += 3) for (const modo of ['unico', 'ida_vuelta'] as const) {
+      const t = completar(nuevo(n, { formato: 'grupos_eliminacion', eliminacion: modo, final: 'unico' }));
+      const camino = T.caminoCampeon(t);
+      const suyos = t.cruces.filter(c => [c.localId, c.visitanteId].includes(t.campeon));
+      expect(camino).toHaveLength(1 + suyos.length);
+      expect(camino[0]!.quien).toMatch(/^\d+\.º del grupo$/);
+      expect(camino.at(-1)!.etapa).toMatch(/^Final/);
+      for (const p of camino) if (p.marcador) {
+        expect(p.marcador[0]).toBeGreaterThanOrEqual(p.marcador[1]);
+        expect(p.etapa.includes('por penales')).toBe(p.marcador[0] === p.marcador[1]);
+      }
+    }
+  });
+  test('un pase directo se cuenta sin marcador', () => {
+    let t = completar(nuevo(3, { formato: 'eliminacion' }));
+    for (let k = 0; k < 200 && !T.caminoCampeon(t).some(p => p.quien === 'Pase directo'); k++) t = completar(nuevo(3, { formato: 'eliminacion' }));
+    expect(T.caminoCampeon(t)[0]).toEqual({ etapa: 'Semifinal', quien: 'Pase directo' });
+  });
+  test('en una liga es el podio y el campeón va al final', () => {
+    const t = completar(nuevo(6, { formato: 'liga' }));
+    const camino = T.caminoCampeon(t);
+    expect(camino.map(p => p.etapa)).toEqual(['3.º', '2.º', '1.º']);
+    expect(camino[2]!.quien).toBe(t.jugadores.find(j => j.id === t.campeon)!.nombre);
+  });
+  test('sin campeón no hay camino', () => expect(T.caminoCampeon(nuevo(4, { formato: 'liga' }))).toEqual([]));
 });

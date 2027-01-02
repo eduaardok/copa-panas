@@ -4,7 +4,9 @@
   import { tick } from 'svelte';
   import { sugerirNumGrupos } from '../../motor';
   import { confirmar, datos, modificar, recordarJugadores } from '../estado.svelte';
+  import { PLANTILLAS_INCLUIDAS } from '../../datos/plantillas';
   import { repartir } from '../mover';
+  import CampoEquipo from '../piezas/CampoEquipo.svelte';
   import EditorEquipos from '../piezas/EditorEquipos.svelte';
   import EditorEstilo from '../piezas/EditorEstilo.svelte';
   import EditorReglas from '../piezas/EditorReglas.svelte';
@@ -35,6 +37,8 @@
   const usados = $derived(new Set(t.jugadores.map(j => j.nombre.trim().toLowerCase())));
   const anteriores = $derived(datos.conocidos.filter(n => !usados.has(n.toLowerCase())).slice(0, 24));
   const sueltos = $derived(sinGrupo(t));
+  // Sin lista propia, se sugieren los equipos de las plantillas incluidas
+  const sugeridos = $derived([...new Set(t.equipos.length ? t.equipos : PLANTILLAS_INCLUIDAS.flatMap(p => p.equipos))]);
   const nombreDe = (id: string) => t.jugadores.find(j => j.id === id)?.nombre.trim() || 'Sin nombre';
 
   function agregar(nombre = '') {
@@ -96,13 +100,12 @@
             <li class="jugador">
               <span class="marcador dorsal" aria-hidden="true">{i + 1}</span>
               <input class="nombre" placeholder="Nombre" aria-label="Nombre del jugador {i + 1}" autocomplete="off" maxlength={LIMITES.nombreJugador} value={j.nombre} oninput={e => editar(j.id, { nombre: e.currentTarget.value })} onkeydown={e => alTeclear(e, i)} />
-              {#if t.conEquipos}<input class="equipo" placeholder="Equipo" aria-label="Equipo de {j.nombre || `jugador ${i + 1}`}" list="equipos-{t.id}" autocomplete="off" maxlength={LIMITES.equipo} value={j.equipo} oninput={e => editar(j.id, { equipo: e.currentTarget.value })} />{/if}
+              {#if t.conEquipos}<CampoEquipo valor={j.equipo} equipos={sugeridos} etiqueta="Equipo de {j.nombre || `jugador ${i + 1}`}" cambiar={equipo => editar(j.id, { equipo })} />{/if}
               <button class="boton icono simple" type="button" aria-label="Quitar a {j.nombre || `jugador ${i + 1}`}" onclick={() => quitar(j.id)}><Icono nombre="cerrar" tam={18} /></button>
             </li>
           {/each}
         </ul>
       {/if}
-      <datalist id="equipos-{t.id}">{#each t.equipos as e}<option value={e}></option>{/each}</datalist>
       <div class="fila envuelve">
         <button class="boton crece" type="button" disabled={t.jugadores.length >= LIMITES.jugadores} onclick={() => agregar()}><Icono nombre="mas" tam={18} />Agregar jugador</button>
         {#if t.conEquipos && t.jugadores.length > 1}<button class="boton crece" type="button" disabled={!t.equipos.length} onclick={repartirEquipos}><Icono nombre="sorteo" />Sortear equipos</button>{/if}
