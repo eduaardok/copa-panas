@@ -28,10 +28,15 @@
   color-scheme: light;
 }
 
+/* ── Reinicio: quita los estilos del navegador que estorban ── */
+*, *::before, *::after { box-sizing: border-box; border: 0 solid var(--linea); }
+h1, h2, h3, h4, p, ul { margin: 0; padding: 0; } h1, h2, h3, h4 { font-size: inherit; font-weight: inherit; } ul { list-style: none; }
+button, input, select { margin: 0; padding: 0; font: inherit; letter-spacing: inherit; color: inherit; } button { background: none; cursor: pointer; } :disabled { cursor: default; }
+img, svg { display: block; vertical-align: middle; } img { max-width: 100%; height: auto; }
+
 /* ── Base ── */
-*, *::before, *::after { box-sizing: border-box; }
 html { -webkit-text-size-adjust: 100%; -webkit-tap-highlight-color: transparent; scroll-padding: calc(84px + var(--safe-top)) 0 calc(96px + var(--safe-bottom)); scrollbar-color: var(--linea-control) var(--fondo); }
-body { margin: 0; min-height: 100vh; min-height: 100dvh; padding-top: calc(64px + var(--safe-top)); overscroll-behavior: none; background: var(--fondo); color: var(--texto); font: 400 1rem/1.45 'Saira', system-ui, sans-serif; accent-color: var(--marca); caret-color: var(--marca-texto); }
+body { margin: 0; min-height: 100vh; min-height: 100dvh; padding-top: calc(64px + var(--safe-top)); overscroll-behavior: none; background: var(--fondo); color: var(--texto); font: 400 1rem/1.5 'Saira', system-ui, sans-serif; accent-color: var(--marca); caret-color: var(--marca-texto); }
 ::selection { background: var(--marca); color: var(--tinta); }
 :focus-visible { outline: 3px solid var(--foco); outline-offset: 2px; }
 .hidden { display: none !important; }
@@ -267,6 +272,17 @@ button.clasificado-row { width: 100%; min-height: 58px; padding: 6px 0; display:
   .campeon { margin: 0 0 48px; min-height: 360px; grid-template: auto / 300px minmax(0,1fr); align-items: center; } .campeon .gala { align-self: stretch; align-items: center; padding: 24px 0 24px 32px; } .campeon .gala > i { right: 40px; width: 52px; bottom: -10%; } .campeon .gala > i + i { right: -36px; } .campeon svg { width: 210px; } .campeon .quien { padding: 32px 24px 32px 72px; } .campeon .titulo { --ancho: calc(min(100vw, 1200px) - 420px); }
   .aviso-version { bottom: 24px; right: 24px; } .toast { bottom: 32px; }
 }
+/* ── Ajustes sueltos de acomodo ──
+   Van después de los componentes para poder corregirlos. Los espacios siguen pasos de 4 px. */
+.fixed { position: fixed; } .top-0 { top: 0; } .bottom-0 { bottom: 0; } .left-0 { left: 0; } .right-0 { right: 0; } .z-40 { z-index: 40; }
+.flex { display: flex; } .flex-col { flex-direction: column; } .flex-wrap { flex-wrap: wrap; } .flex-1 { flex: 1 1 0%; } .shrink-0 { flex-shrink: 0; } .items-center { align-items: center; } .justify-between { justify-content: space-between; } .gap-2 { gap: 8px; } .gap-3 { gap: 12px; }
+.w-20 { width: 80px; } .w-full { width: 100%; } .max-h-64 { max-height: 256px; } .max-h-96 { max-height: 384px; } .overflow-x-auto { overflow-x: auto; } .overflow-y-auto { overflow-y: auto; }
+.mx-auto { margin-inline: auto; } .mt-0\.5 { margin-top: 2px; } .mt-1 { margin-top: 4px; } .mt-2 { margin-top: 8px; } .mt-3 { margin-top: 12px; } .mt-4 { margin-top: 16px; } .mt-6 { margin-top: 24px; } .mt-8 { margin-top: 32px; }
+.mb-1 { margin-bottom: 4px; } .mb-2 { margin-bottom: 8px; } .mb-3 { margin-bottom: 12px; } .mb-4 { margin-bottom: 16px; } .mb-5 { margin-bottom: 20px; } .mb-6 { margin-bottom: 24px; } .mb-8 { margin-bottom: 32px; } .pb-2 { padding-bottom: 8px; } .py-4 { padding-block: 16px; }
+.space-y-1 > * + * { margin-top: 4px; } .space-y-3 > * + * { margin-top: 12px; } .space-y-4 > * + * { margin-top: 16px; }
+.text-left { text-align: left; } .text-center { text-align: center; } .text-sm { font-size: .875rem; line-height: 1.25rem; } .font-medium { font-weight: 500; } .font-semibold { font-weight: 600; }
+@media (min-width: 1024px) { .lg\:col-span-2 { grid-column: span 2; } }
+
 /* ── Movimiento reducido: se aparece, no se desplaza ── */
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { transition-property: opacity, background-color !important; }

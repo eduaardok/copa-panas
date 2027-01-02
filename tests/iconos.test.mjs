@@ -28,3 +28,8 @@ test('los iconos compartidos tienen el mismo dibujo que en la versión pública'
   }
   assert.ok(iguales > 5);
 });
+
+test('lo único que llega de otro servidor es la letra', () => {
+  const pedidos = [...(html + leer('sw.js')).matchAll(/https:\/\/([\w.-]+)/g)].map(m => m[1]);
+  assert.deepEqual([...new Set(pedidos)].filter(d => !/^fonts\.(googleapis|gstatic)\.com$/.test(d)), []);
+});

@@ -9,7 +9,7 @@
 
 // Huella del contenido de SHELL_LOCAL. Si cambia un archivo y no la huella, las apps ya
 // guardadas nunca reciben el cambio. `node tests/huella.mjs` la actualiza y las pruebas la revisan.
-const HUELLA = 'be23fa35';
+const HUELLA = '7593d37a';
 const CACHE_NAME = `copa-panas-${HUELLA}`;
 
 const SHELL_LOCAL = [
@@ -30,7 +30,6 @@ const SHELL_LOCAL = [
 
 const EXTERNOS = [
   'https://fonts.googleapis.com/css2?family=Saira:ital,wdth,wght@0,100,400..900;1,75..125,400..900&display=swap',
-  'https://cdn.tailwindcss.com',
 ];
 
 const HOSTS_RUNTIME_CACHEABLES = ['fonts.gstatic.com'];
