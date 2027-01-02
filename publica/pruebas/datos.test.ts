@@ -1,8 +1,9 @@
+import { readFileSync } from 'node:fs';
 import { describe, expect, test } from 'vitest';
 import * as T from '../src/datos/torneo';
 import { leerPlantilla, leerTorneo, LIMITES, revisar, type Config, type Torneo } from '../src/datos/esquema';
 import { combinarPlantillas, PLANTILLAS_INCLUIDAS } from '../src/datos/plantillas';
-import { contraste, FONDOS, PALETAS, textoSobre, variablesDeEstilo } from '../src/datos/colores';
+import { contraste, PALETAS, textoSobre, variablesDeEstilo } from '../src/datos/colores';
 import { crearAlmacen } from '../src/datos/almacen';
 import { convertirV1, esDeV1 } from '../src/datos/importar-v1';
 
@@ -120,11 +121,24 @@ test('cualquier color conserva la legibilidad (spec 011, SC-002)', () => {
   for (let i = 0; i < 5000; i++) {
     const estilo = { primario: color(), secundario: color(), acento: color(), logo: '' };
     expect(contraste(textoSobre(estilo.primario), estilo.primario)).toBeGreaterThanOrEqual(4.5);
-    for (const tema of ['oscuro', 'claro'] as const) {
-      const v = variablesDeEstilo(estilo, tema);
-      for (const f of FONDOS[tema]) expect(contraste(v['--primario-texto']!, f)).toBeGreaterThanOrEqual(4.5);
-      expect(contraste(v['--sobre-acento']!, v['--acento']!)).toBeGreaterThanOrEqual(4.5);
+    const v = variablesDeEstilo(estilo);
+    expect(contraste(v['--sobre-acento']!, v['--acento']!)).toBeGreaterThanOrEqual(4.5);
+  }
+});
+
+test('los dos temas de la interfaz se leen (spec 016, FR-001 y FR-002)', () => {
+  const css = readFileSync('src/ui/estilos.css', 'utf8');
+  const leer = (bloque: string) => Object.fromEntries([...bloque.matchAll(/(--[\w-]+):\s*(#[0-9a-f]{3,6});/g)].map(([, k, v]) => [k!, v!.length === 4 ? '#' + [...v!.slice(1)].map(c => c + c).join('') : v!]));
+  const oscuro = leer(css.match(/:root \{([^}]*)\}/)![1]!);
+  const claro = { ...oscuro, ...leer(css.match(/\[data-tema='claro'\] \{([^}]*)\}/)![1]!) };
+  oscuro['--marca-texto'] = oscuro['--marca']!; // en el oscuro apunta al amarillo de la marca
+  for (const v of [oscuro, claro]) {
+    for (const fondo of ['--fondo', '--alto', '--mas-alto']) {
+      for (const texto of ['--texto', '--texto-2', '--marca-texto', '--rojo', '--verde']) expect(contraste(v[texto]!, v[fondo]!), `${texto} sobre ${fondo}`).toBeGreaterThanOrEqual(4.5);
     }
+    for (const fondo of ['--fondo', '--alto']) expect(contraste(v['--linea-control']!, v[fondo]!)).toBeGreaterThanOrEqual(3);
+    for (const texto of ['--tinta', '--tinta-2']) expect(contraste(v[texto]!, v['--marca']!)).toBeGreaterThanOrEqual(4.5);
+    expect(contraste(v['--rojo']!, v['--rojo-tenue']!)).toBeGreaterThanOrEqual(4.5);
   }
 });
 

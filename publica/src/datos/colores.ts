@@ -1,13 +1,11 @@
 import type { Estilo } from './esquema';
 
-/* Los colores elegidos por el usuario se ajustan para que el texto siempre se lea. */
+/* Colores de cada torneo: escudo, franjas y campeón. El texto encima siempre se lee. */
 
-export const FONDOS = { oscuro: ['#07090f', '#121826', '#1f293c'], claro: ['#ffffff', '#eef2f8', '#dde5f1'] } as const;
-export type Tema = keyof typeof FONDOS;
+export type Tema = 'oscuro' | 'claro';
 type RGB = [number, number, number];
 
 export const aRGB = (hex: string): RGB => [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16)) as RGB;
-const aHex = (c: RGB) => '#' + c.map(v => Math.round(v).toString(16).padStart(2, '0')).join('');
 
 function luminancia(hex: string): number {
   const [r, g, b] = aRGB(hex).map(v => {
@@ -20,22 +18,8 @@ export function contraste(a: string, b: string): number {
   const [x, y] = [luminancia(a), luminancia(b)].sort((p, q) => q - p) as [number, number];
   return (x + 0.05) / (y + 0.05);
 }
-function mezclarColor(hex: string, hacia: string, parte: number): string {
-  const [a, b] = [aRGB(hex), aRGB(hacia)];
-  return aHex(a.map((v, i) => v + (b[i]! - v) * parte) as RGB);
-}
-/** Acerca el color al blanco o al negro lo mínimo para cumplir el contraste con todos los fondos. */
-export function legibleSobre(hex: string, fondos: readonly string[], tema: Tema, minimo = 4.5): string {
-  const hacia = tema === 'oscuro' ? '#ffffff' : '#000000';
-  for (let parte = 0; parte < 1; parte += 0.04) {
-    const c = mezclarColor(hex, hacia, parte);
-    if (fondos.every(f => contraste(c, f) >= minimo)) return c;
-  }
-  return hacia;
-}
 /** Blanco o negro puro: uno de los dos siempre alcanza 4,5:1. */
 export const textoSobre = (hex: string) => (contraste('#ffffff', hex) >= 4.5 ? '#ffffff' : '#000000');
-const tenue = (hex: string, alfa: number) => `rgba(${aRGB(hex).join(',')},${alfa})`;
 
 /** Combinaciones listas para quien no quiere elegir color por color. */
 export const PALETAS: { nombre: string; colores: Pick<Estilo, 'primario' | 'secundario' | 'acento'> }[] = [
@@ -47,17 +31,13 @@ export const PALETAS: { nombre: string; colores: Pick<Estilo, 'primario' | 'secu
   { nombre: 'Noche y plata', colores: { primario: '#27324a', secundario: '#2746b8', acento: '#c0c4cc' } }
 ];
 
-/** Variables CSS que dependen de la personalización. */
-export function variablesDeEstilo(estilo: Estilo, tema: Tema): Record<string, string> {
-  const primarioTexto = legibleSobre(estilo.primario, FONDOS[tema], tema);
+/** Variables CSS que dependen del torneo. La marca no cambia: sus colores van en estilos.css. */
+export function variablesDeEstilo(estilo: Estilo): Record<string, string> {
   return {
     '--primario': estilo.primario,
     '--sobre-primario': textoSobre(estilo.primario),
-    '--primario-texto': primarioTexto,
-    '--primario-tenue': tenue(primarioTexto, 0.1),
     '--secundario': estilo.secundario,
     '--acento': estilo.acento,
-    '--sobre-acento': textoSobre(estilo.acento),
-    '--franja': `linear-gradient(90deg, ${estilo.secundario} 50%, ${estilo.acento} 50%)`
+    '--sobre-acento': textoSobre(estilo.acento)
   };
 }

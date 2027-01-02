@@ -13,8 +13,7 @@
   },
   "devDependencies": {
     "@cloudflare/workers-types": "^5.20261225.1",
-    "@fontsource-variable/inter": "^6.0.1",
-    "@fontsource/bebas-neue": "^6.0.0",
+    "@fontsource-variable/saira": "^6.0.2",
     "@sveltejs/ts-content-mapper": "^0.2.2",
     "@sveltejs/vite-plugin-svelte": "^7.4.0",
     "@types/node": "^26.6.12",

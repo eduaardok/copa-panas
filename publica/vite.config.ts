@@ -15,7 +15,7 @@ function sinConexion(): Plugin {
       const archivos = readdirSync(raiz, { recursive: true, withFileTypes: true })
         .filter(f => f.isFile() && !['sw.js', '_headers'].includes(f.name))
         // Los alfabetos poco usados aquí se piden solo si hacen falta
-        .filter(f => !/^inter-(vietnamese|greek|cyrillic|extra)/.test(f.name))
+        .filter(f => !/^saira-vietnamese/.test(f.name))
         .map(f => relative(raiz, join(f.parentPath, f.name)).replaceAll('\\', '/')).sort();
       const huella = createHash('sha256');
       for (const a of archivos) huella.update(a).update(readFileSync(join(raiz, a)));

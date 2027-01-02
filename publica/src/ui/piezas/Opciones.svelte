@@ -4,7 +4,7 @@
 </script>
 <fieldset>
   <legend>{titulo}</legend>
-  <div class="opciones">
+  <div class="opciones elegir">
     {#each opciones as o (o.valor)}
       <label><input type="radio" name={nombre} checked={o.valor === valor} onchange={() => cambiar(o.valor)} /><span>{o.texto}</span></label>
     {/each}

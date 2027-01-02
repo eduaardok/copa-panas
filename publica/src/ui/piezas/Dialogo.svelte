@@ -30,10 +30,13 @@
 <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -->
 <div class="telon" onclick={e => { if (e.target === e.currentTarget) cerrar(); }}>
   <div class="hoja" bind:this={hoja} role="dialog" aria-modal="true" aria-labelledby={idTitulo} tabindex="-1" onkeydown={teclado}>
-    <div class="fila" style="margin-bottom:16px">
+    <div class="fila cabeza">
       <div class="crece"><h2 id={idTitulo} class="entera">{titulo}</h2>{#if detalle}<p class="chico suave">{detalle}</p>{/if}</div>
-      <button class="boton icono simple" type="button" aria-label="Cerrar" onclick={cerrar}><Icono nombre="cerrar" /></button>
+      <button class="boton icono simple" type="button" aria-label="Cerrar" onclick={cerrar}><Icono nombre="cerrar" tam={20} /></button>
     </div>
     {@render children()}
   </div>
 </div>
+<style>
+.cabeza { margin-bottom: var(--e4); align-items: flex-start; } .cabeza .crece { padding-top: 10px; display: grid; gap: var(--e1); }
+</style>

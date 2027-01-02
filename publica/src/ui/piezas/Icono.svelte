@@ -1,23 +1,32 @@
 <script lang="ts" module>
-  // Trazos propios sobre una cuadrícula de 24
-  const TRAZOS = {
-    copa: 'M7 4h10v5a5 5 0 0 1-10 0V4ZM7 6H4c0 3 1 5 4 5M17 6h3c0 3-1 5-4 5M12 14v4M8 20h8M10 18h4',
-    lista: 'M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01',
-    plantilla: 'M4 5h16v14H4zM4 10h16M10 10v9',
-    ajustes: 'M4 7h9M17 7h3M4 17h3M11 17h9M15 5v4M9 15v4',
-    mas: 'M12 5v14M5 12h14', menos: 'M5 12h14', cerrar: 'M6 6l12 12M18 6L6 18',
-    atras: 'M14 6l-6 6 6 6', adelante: 'M10 6l6 6-6 6', arriba: 'M6 14l6-6 6 6', abajo: 'M6 10l6 6 6-6',
-    sorteo: 'M4 7h3l10 10h3M4 17h3l3-3M14 10l3-3h3M18 5l2 2-2 2M18 15l2 2-2 2',
-    compartir: 'M12 15V4M8 8l4-4 4 4M5 13v6h14v-6',
-    tabla: 'M4 6h16M4 12h16M4 18h16M9 6v12',
-    llave: 'M4 5h5v6h6M4 17h5v-6M15 11h5', editar: 'M5 19h3L18 9l-3-3L5 16v3ZM13 8l3 3',
-    basura: 'M5 7h14M10 7V4h4v3M7 7l1 13h8l1-13', archivo: 'M4 5h16v4H4zM6 9v10h12V9M10 13h4',
-    bien: 'M5 12l5 5 9-10', puntos: 'M5 12h.01M12 12h.01M19 12h.01',
-    cancha: 'M4 5h16v14H4zM12 5v14M4 10h3v4H4M20 10h-3v4h3', entrar: 'M12 4v11M8 11l4 4 4-4M5 13v6h14v-6'
+  // Formas macizas propias sobre una cuadrícula de 24, con la inclinación del logo.
+  // `f` se rellena; `t` es trazo grueso para signos y flechas.
+  const FORMAS: Record<string, { f?: string; t?: string; g?: number }> = {
+    copa: { f: 'M6 3h12v2h4v3c0 3.2-2.2 5.2-5.2 5.4A6 6 0 0 1 14 15.2V18h3v3H7v-3h3v-2.8a6 6 0 0 1-2.8-1.8C4.2 13.2 2 11.2 2 8V5h4V3Zm0 5H5c0 1.1.5 1.9 1.4 2.3A8 8 0 0 1 6 8Zm12 0a8 8 0 0 1-.4 2.3C18.5 9.9 19 9.1 19 8h-1Z' },
+    cancha: { f: 'M2 4h9v5.2a3 3 0 0 0 0 5.6V20H2v-5h3V9H2V4Zm11 0h9v5h-3v6h3v5h-9v-5.2a3 3 0 0 0 0-5.6V4Z' },
+    llave: { f: 'M2 4h9v6.5h11v3.2H11V20H2v-3.2h5.8V7.2H2V4Z' },
+    plantilla: { f: 'M2 3h20v5H2V3Zm0 7h7v11H2V10Zm9 0h11v11H11V10Z' },
+    ajustes: { f: 'M2 5.5h9V3h4v2.5h7v3h-7V11h-4V8.5H2v-3Zm0 10h3V13h4v2.5h13v3H9V21H5v-2.5H2v-3Z' },
+    archivo: { f: 'M2 3h20v5H2V3Zm1 7h18v11H3V10Zm5 3v3h8v-3H8Z' },
+    basura: { f: 'M9 2h6v2h6v3H3V4h6V2ZM4 9h16l-1.5 13h-13L4 9Zm5 3v7h2v-7H9Zm4 0v7h2v-7h-2Z' },
+    compartir: { f: 'M12 1l6.5 7H14v7h-4V8H5.5L12 1ZM2 12h4v6h12v-6h4v10H2V12Z' },
+    entrar: { f: 'M10 1h4v7h4.5L12 15 5.5 8H10V1ZM2 12h4v6h12v-6h4v10H2V12Z' },
+    sorteo: { f: 'M17 2.5l6 4.5-6 4.5v-9Zm0 10l6 4.5-6 4.5v-9Z', t: 'M2 7h4.5l8 10H18M2 17h4.5l2.2-2.8M12.3 9.8 14.5 7H18', g: 3.4 },
+    mas: { t: 'M12 3v18M3 12h18', g: 4.4 }, menos: { t: 'M3 12h18', g: 4.4 },
+    cerrar: { t: 'M5 5l14 14M19 5L5 19', g: 4 },
+    atras: { t: 'M16 4l-8 8 8 8', g: 4.2 }, adelante: { t: 'M8 4l8 8-8 8', g: 4.2 }, arriba: { t: 'M4 16l8-8 8 8', g: 4.2 }, abajo: { t: 'M4 8l8 8 8-8', g: 4.2 },
+    bien: { t: 'M3.5 12.5l6 6L21 6', g: 4.4 },
+    puntos: { f: 'M2 9.8h4.4v4.4H2Zm7.8 0h4.4v4.4H9.8Zm7.8 0H22v4.4h-4.4Z' }
   };
-  export type NombreIcono = keyof typeof TRAZOS;
+  export type NombreIcono = 'copa' | 'cancha' | 'llave' | 'plantilla' | 'ajustes' | 'archivo' | 'basura' | 'compartir' | 'entrar' | 'sorteo' | 'mas' | 'menos' | 'cerrar' | 'atras' | 'adelante' | 'arriba' | 'abajo' | 'bien' | 'puntos';
+  // Los signos quedan rectos: inclinados se leen como otra cosa
+  const RECTOS = new Set<NombreIcono>(['mas', 'menos', 'cerrar', 'arriba', 'abajo', 'puntos']);
 </script>
 <script lang="ts">
-  let { nombre, tam = 22, trazo = 2 }: { nombre: NombreIcono; tam?: number; trazo?: number } = $props();
+  let { nombre, tam = 22 }: { nombre: NombreIcono; tam?: number } = $props();
+  const forma = $derived(FORMAS[nombre]!);
 </script>
-<svg width={tam} height={tam} viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width={nombre === 'puntos' ? 3.6 : trazo} stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex:none"><path d={TRAZOS[nombre]} /></svg>
+<svg class="ico" width={tam} height={tam} viewBox="0 0 24 24" aria-hidden="true"><g transform={RECTOS.has(nombre) ? undefined : 'translate(1.9 0) skewX(-9)'}>
+  {#if forma.f}<path d={forma.f} fill="currentColor" fill-rule="evenodd" />{/if}
+  {#if forma.t}<path d={forma.t} fill="none" stroke="currentColor" stroke-width={forma.g} />{/if}</g></svg>
+<style>.ico { flex: none; overflow: visible; }</style>

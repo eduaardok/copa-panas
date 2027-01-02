@@ -1,6 +1,6 @@
 <script lang="ts">
   import { onMount, tick } from 'svelte';
-  import { textoSobre, variablesDeEstilo, type Tema } from '../datos/colores';
+  import { variablesDeEstilo, type Tema } from '../datos/colores';
   import type { Estilo } from '../datos/esquema';
   import { PLANTILLAS_INCLUIDAS } from '../datos/plantillas';
   import { usaCuadro, usaGrupos } from '../datos/torneo';
@@ -8,6 +8,7 @@
   import { ruta } from './ruta.svelte';
   import Campeon from './piezas/Campeon.svelte';
   import Dialogo from './piezas/Dialogo.svelte';
+  import Escudo from './piezas/Escudo.svelte';
   import Icono, { type NombreIcono } from './piezas/Icono.svelte';
   import AbrirEdicion from './pantallas/AbrirEdicion.svelte';
   import Ajustes from './pantallas/Ajustes.svelte';
@@ -35,7 +36,7 @@
     return usaCuadro(t.config) && ['clasificados', 'eliminacion', 'finalizado'].includes(t.fase) ? 'llave' : 'grupos';
   });
 
-  // ── Tema y colores ──
+  // ── Tema y colores del torneo ──
   const oscuroSistema = matchMedia('(prefers-color-scheme: dark)');
   let sistema = $state<Tema>(oscuroSistema.matches ? 'oscuro' : 'claro');
   let estiloVisto = $state.raw<Estilo | null>(null);
@@ -44,8 +45,7 @@
   $effect(() => {
     const raiz = document.documentElement;
     raiz.dataset.tema = tema;
-    for (const [k, v] of Object.entries(variablesDeEstilo(estilo, tema))) raiz.style.setProperty(k, v);
-    document.querySelector('meta[name=theme-color]')?.setAttribute('content', estilo.primario);
+    for (const [k, v] of Object.entries(variablesDeEstilo(estilo))) raiz.style.setProperty(k, v);
   });
 
   // ── Título y foco al cambiar de pantalla ──
@@ -112,7 +112,7 @@
       { a: '/ajustes', texto: 'Ajustes', icono: 'ajustes', activo: ['ajustes', 'privacidad'].includes(pantalla) }
     ];
   });
-  const marca = $derived(`/marca/copa-panas-${textoSobre(estilo.primario) === '#ffffff' ? 'dark' : 'light'}.webp`);
+  const deTorneo = $derived(!!t || (pantalla === 'ver' && !!estiloVisto));
 </script>
 {#snippet navegacion()}
   {#if enlaces.length}<nav class="barra" aria-label="Principal">{#each enlaces as e (e.a)}<a href="#{e.a}" aria-current={e.activo ? 'page' : undefined}><Icono nombre={e.icono} />{e.texto}</a>{/each}</nav>{/if}
@@ -120,10 +120,11 @@
 <header class="cabecera"><div class="dentro">
   {#if t}
     <a class="boton icono simple" href="#/" aria-label="Volver a mis torneos"><Icono nombre="atras" /></a>
-    {#if t.estilo.logo}<img class="logo" src={t.estilo.logo} alt="" />{/if}
+    <Escudo estilo={t.estilo} nombre={t.nombre} tam={40} />
     <strong class="marcador corta titulo">{t.nombre || 'Sin nombre'}</strong>
-  {:else}<a class="casa" href="#/" aria-label="Copa Panas, ir al inicio"><img class="marca" src={marca} alt="Copa Panas" width="69" height="36" /></a>{/if}
+  {:else}<a class="casa" href="#/" aria-label="Copa Panas, ir al inicio"><img class="marca" src="/marca/copa-panas-negro.webp" alt="Copa Panas" width="96" height="48" /></a>{/if}
   <div class="nav-ancha">{@render navegacion()}</div>
+  <span class="franjas" aria-hidden="true" style={deTorneo ? '--franja-1:var(--primario);--franja-2:var(--secundario)' : undefined}><i></i><i></i></span>
 </div></header>
 <main bind:this={principal} tabindex="-1">
   {#if pantalla === 'torneo'}
@@ -137,7 +138,7 @@
         {/if}
       {/key}
     {:else}<div class="pila angosto"><h1>Ese torneo no está aquí</h1><p>Puede que se haya borrado o que esté en otro dispositivo.</p><a class="boton primario" href="#/">Ir a mis torneos</a></div>{/if}
-  {:else if pantalla === 'nuevo'}<div class="pila"><h1 class="marcador">Nuevo torneo</h1><ElegirPlantilla /></div>
+  {:else if pantalla === 'nuevo'}<div class="pila-l"><h1>Nuevo torneo</h1><ElegirPlantilla /></div>
   {:else if pantalla === 'plantillas'}<Plantillas />
   {:else if plantilla}{#key plantilla.id}<EditarPlantilla {plantilla} />{/key}
   {:else if pantalla === 'ajustes'}<Ajustes />
@@ -148,7 +149,7 @@
 </main>
 <div class="nav-angosta">{@render navegacion()}</div>
 {#if espera}
-  <div class="version tarjeta" role="status"><p>Hay una versión nueva.</p><div class="fila">
+  <div class="version" role="status"><p>Hay una versión nueva.</p><div class="fila">
     <button class="boton crece" type="button" onclick={() => { espera = null; }}>Después</button>
     <button class="boton primario crece" type="button" onclick={() => { actualizando = true; espera?.postMessage('actualizar'); }}>Actualizar</button></div></div>
 {/if}
@@ -163,10 +164,11 @@
     </Dialogo>
   {/key}
 {/if}
-<div aria-live="polite">{#if aviso.actual}{#key aviso.actual.id}<div class="toast {aviso.actual.tipo}">{#if aviso.actual.tipo === 'bien'}<Icono nombre="bien" tam={20} trazo={3} />{/if}<span>{aviso.actual.texto}</span>{#if aviso.actual.accion}{const a = $derived(aviso.actual.accion)}<button type="button" onclick={() => { const { hacer } = a; quitarAviso(); hacer(); }}>{a.texto}</button>{/if}</div>{/key}{/if}</div>
+<div aria-live="polite">{#if aviso.actual}{#key aviso.actual.id}<div class="toast {aviso.actual.tipo}">{#if aviso.actual.tipo === 'bien'}<Icono nombre="bien" tam={20} />{/if}<span>{aviso.actual.texto}</span>{#if aviso.actual.accion}{const a = $derived(aviso.actual.accion)}<button type="button" onclick={() => { const { hacer } = a; quitarAviso(); hacer(); }}>{a.texto}</button>{/if}</div>{/key}{/if}</div>
 <style>
-  .titulo { font-size: var(--t-nombre); min-width: 0; padding-top: 3px; } .nav-ancha { display: none; }
-  .afectados { padding: 12px 16px; border-radius: 12px; background: var(--elevado); max-height: 32vh; overflow-y: auto; line-height: 1.8; }
-  .version { position: fixed; z-index: 30; left: 16px; right: 16px; bottom: calc(84px + env(safe-area-inset-bottom, 0px)); display: grid; gap: 12px; background: var(--elevado); }
-  @media (min-width: 1024px) { .nav-ancha { display: block; margin-left: auto; } .nav-angosta { display: none; } .version { left: auto; right: 24px; bottom: 24px; width: 360px; } }
+.titulo { font-size: 1.625rem; min-width: 0; padding: 2px 4px 2px 0; } .nav-ancha { display: none; }
+  .cabecera :global(svg) { --contorno: var(--tinta); }
+  .afectados { padding: var(--e3) var(--e4); border-radius: var(--radio); background: var(--mas-alto); max-height: 32vh; overflow-y: auto; line-height: 1.8; }
+  .version { position: fixed; z-index: 30; left: var(--e4); right: var(--e4); bottom: calc(84px + var(--abajo)); display: grid; gap: var(--e3); padding: var(--e4); background: var(--mas-alto); border-top: 6px solid var(--marca); }
+  @media (min-width: 1024px) { .nav-ancha { display: block; margin-left: auto; } .titulo { font-size: 2rem; } .nav-angosta { display: none; } .version { left: auto; right: var(--e5); bottom: var(--e5); width: 380px; } }
 </style>

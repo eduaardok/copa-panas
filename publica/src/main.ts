@@ -1,6 +1,5 @@
-import '@fontsource/bebas-neue/latin-400.css';
-import '@fontsource/bebas-neue/latin-ext-400.css';
-import '@fontsource-variable/inter/wght.css';
+import '@fontsource-variable/saira/wght.css';
+import '@fontsource-variable/saira/wdth-italic.css';
 import './ui/estilos.css';
 import { mount } from 'svelte';
 import App from './ui/App.svelte';
