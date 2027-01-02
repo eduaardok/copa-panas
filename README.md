@@ -202,13 +202,19 @@ configuración pura.
 
 ## Cómo se construye
 
-Copa Panas se desarrolla con **GitHub Spec Kit**: cada funcionalidad nueva
-nace como un spec en [`specs/`](./specs) (objetivo, requisitos, plan técnico,
-tareas) antes de escribirse una línea de código, y se valida contra
-[`.specify/memory/constitution.md`](./.specify/memory/constitution.md) — las
-reglas de arquitectura no negociables del proyecto (motor desacoplado del
-tema, integridad de los torneos, datos locales primero, entre otras).
-El orden de trabajo está en la [hoja de ruta](./specs/hoja-de-ruta.md).
+Cada funcionalidad nueva nace como una especificación en [`specs/`](./specs)
+(objetivo, requisitos, plan técnico y tareas) antes de escribir código. El orden
+de trabajo está en la [hoja de ruta](./specs/hoja-de-ruta.md).
+
+Herramientas de apoyo durante el desarrollo:
+
+- **Claude Code** — asistente de programación
+- **[GitHub Spec Kit](https://github.com/github/spec-kit)** — flujo de especificaciones
+- **[Impeccable](https://github.com/pbakaus/impeccable)** — revisión de diseño de interfaz
+- **[Skills de Emil Kowalski](https://github.com/emilkowalski/skills)** — animaciones y detalles de interfaz
+
+La app no depende de ninguna de ellas para funcionar, y su configuración no se
+incluye en el repositorio.
 
 ---
 

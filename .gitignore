@@ -4,3 +4,11 @@ Thumbs.db
 *.swp
 .vscode/
 .idea/
+
+# Herramientas de IA y de desarrollo: se usan en local, no son parte de la app
+.agents/
+.claude/
+.impeccable/
+.specify/
+CLAUDE.md
+skills-lock.json
