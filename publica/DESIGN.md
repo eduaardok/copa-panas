@@ -1,60 +1,94 @@
-# Sistema visual de la versión pública
+---
+name: Copa Panas
+description: Torneos entre amigos con cara de camiseta de fútbol, en amarillo y negro.
+colors:
+  marca: "#fac21e"
+  marca-viva: "#ffd24d"
+  tinta: "#0c0c0c"
+  tinta-2: "#4a3900"
+  oscuro-alto: "#1b1b1b"
+  oscuro-mas-alto: "#2b2b2b"
+  oscuro-texto: "#ffffff"
+  oscuro-texto-2: "#b9b9b9"
+  oscuro-linea: "#3b3b3b"
+  oscuro-linea-control: "#8c8c8c"
+  oscuro-verde: "#4dcc88"
+  oscuro-rojo: "#ff7382"
+  oscuro-rojo-tenue: "#341317"
+  claro-fondo: "#ffffff"
+  claro-alto: "#f2f2f2"
+  claro-mas-alto: "#e3e3e3"
+  claro-texto-2: "#525252"
+  claro-linea: "#d0d0d0"
+  claro-linea-control: "#767676"
+  claro-verde: "#006b33"
+  claro-rojo: "#b00f22"
+  claro-rojo-tenue: "#fde8ea"
+typography:
+  titulo:
+    fontFamily: "Saira"
+    fontWeight: 900
+    fontStyle: italic
+  texto:
+    fontFamily: "Saira"
+    fontSize: "1rem"
+    fontWeight: 400
+  chico:
+    fontFamily: "Saira"
+    fontSize: ".875rem"
+rounded:
+  base: "4px"
+---
 
-Definido por la spec 015. La app actual (raíz del repositorio) sigue el `DESIGN.md` de la raíz.
-Los valores viven en `src/ui/estilos.css` y `src/datos/colores.ts`; este documento explica para qué se usa cada uno.
+# Sistema visual: Camiseta
+
+Definido por la spec 016. Vale para las dos versiones: los valores viven en `publica/src/ui/estilos.css` y, para la app actual, en `styles.css` de la raíz. Una prueba (`tests/estilos.test.mjs`) avisa si dejan de coincidir.
 
 ## Idea
 
-Marcador de cancha. Los resultados se leen como en un tablero: números claros sobre una placa oscura, igual en el tema claro y en el oscuro. Lo demás queda plano y sin adornos.
+La app se viste como una camiseta: amarillo y negro lisos, cortes inclinados y números grandes de dorsal. La inclinación es siempre la misma, 10 grados, y sale de la letra del logo.
 
 ## Color
 
-Cada torneo define tres colores. El usuario elige una de las seis paletas listas (`PALETAS`) o colores libres.
-
-| Color | Dónde se usa |
-|---|---|
-| Principal | Cabecera, acción principal, opción elegida, clasificados |
-| Destacado | Solo el campeón, el estado "Finalizado" y la franja de la cabecera |
-| Secundario | Mitad de la franja, confeti |
-
-- `variablesDeEstilo` calcula el color del texto sobre cada fondo. Todo texto llega a 4,5:1 con cualquier color elegido; hay una prueba que lo comprueba.
-- La placa (`--placa`) es la única superficie oscura del tema claro. Se usa para marcadores, el partido que sigue y los avisos.
-- Rojo significa borrar o error; verde, ganador. Siempre van con icono o texto, nunca solos.
+- **Amarillo y negro son de la app** y no cambian con el torneo. Oscuro: negro con amarillo. Claro: blanco con amarillo y negro.
+- **Los colores del torneo** solo aparecen en el escudo, en las dos franjas de la cabecera y en la pantalla del campeón.
+- El amarillo nunca es texto sobre blanco: ahí es fondo, con texto negro encima.
+- Verde es ganador y rojo es borrar o error. Siempre van con un icono o una palabra.
+- Todo texto llega a 4,5:1 y todo borde de control a 3:1.
 
 ## Letra
 
-- Inter en 14, 16 y 20 px (`--t-chico`, `--t-base`, `--t-medio`), en `rem` para respetar el tamaño elegido en el navegador. Pesos 400 y 600.
-- Bebas Neue (clase `.marcador`) solo para números, el nombre del torneo, el del campeón y títulos de hasta tres palabras.
-- Los nombres de jugadores se muestran completos y bajan de línea. Solo se recortan dentro de un campo de texto y en la cabecera.
+Una sola familia, Saira. Negra, cursiva y algo estrecha (clase `.titulo`) para títulos, números y acción principal; normal para leer. Mínimo 14 px en textos y 16 px en campos. Frases con mayúscula inicial, nunca todo en mayúsculas.
+
+## Forma y espacio
+
+- Inclinados: botones, opciones, puestos y franjas. Rectos: tablas, filas, campos de texto y ventanas.
+- La inclinación se dibuja en una capa `::before`, para que ni el texto ni el contorno de foco se deformen o se corten.
+- Esquinas de 4 px. Sin sombras: las superficies se separan con tono o con una línea.
+- Listas con líneas, no tarjetas. Amplio en inicio y campeón; compacto en tablas y partidos.
+- `.bloque` es la zona amarilla con base inclinada. Una por pantalla, arriba.
 
 ## Botones
 
 | Tipo | Aspecto | Uso |
 |---|---|---|
-| `.primario` | Relleno | Una sola acción principal por pantalla |
-| `.boton` | Borde | Acción secundaria |
-| `.peligro` | Borde rojo e icono de basura | Borrar |
-| `.claro` | Blanco | Acción sobre una placa o el póster |
-| `.simple` | Sin borde | Mostrar más, cerrar |
+| Principal | Amarillo lleno | Una acción principal por pantalla o por partido pendiente |
+| Normal | Borde | Acción secundaria |
+| Peligro | Borde rojo con icono | Borrar |
 
-Todo control mide al menos 44 px. La opción elegida lleva una marca además del color, visible también con alto contraste del sistema.
-
-## Pantallas
-
-- **Partidos**: el que sigue, los demás pendientes, posiciones y jugados. En escritorio, partidos a la izquierda y tabla a la derecha.
-- **Llave**: una ronda a la vez en el celular; el cuadro completo con líneas desde 1024 px.
-- **Preparación**: un paso a la vez en el celular; todo junto desde 1024 px.
-- **Campeón**: ocupa la primera pantalla de la vista principal.
-
-Anchos de referencia: 390, 768 y 1280 px. A 320 px no hay desplazamiento lateral.
+Todo control mide al menos 44 px. La opción elegida lleva una marca además del color.
 
 ## Movimiento
 
-Solo `transform` y `opacity`. Las respuestas al toque duran 140 ms y la entrada del campeón 600 a 700 ms. Con movimiento reducido no hay desplazamientos.
+Solo `transform` y `opacity`. Hay tres momentos: el marcador que rueda al guardar, el sorteo que se reparte y la entrada del campeón. Lo demás es respuesta al toque (140 ms) y entrada de ventanas (220 ms). Con movimiento reducido no hay desplazamientos.
+
+## Anchos
+
+Referencias: 320, 390, 768 y 1280 px, sin desplazamiento lateral. En el celular la navegación va abajo; en escritorio sube a la cabecera, y partidos y tabla se ven a la vez.
 
 ## Qué evitar
 
-- Emojis. Los iconos son SVG de `Icono.svelte` y cada uno tiene un solo significado.
-- Sombras o brillos en reposo.
-- El color destacado fuera del campeón y la franja.
-- Un aviso encima de un diálogo.
+- Emojis, degradados, brillos, sombras y fondos translúcidos.
+- Usar los colores del torneo en botones o textos.
+- Otra inclinación distinta de 10 grados, o inclinar texto largo.
+- Recortar nombres de jugadores: bajan de línea.

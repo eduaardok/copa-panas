@@ -17,7 +17,7 @@ uso completo sin conexión una vez cargada.
 ![Font Awesome](https://img.shields.io/badge/Font_Awesome-528DD7?style=for-the-badge&logo=font-awesome&logoColor=white)
 
 ![GitHub Pages](https://img.shields.io/badge/GitHub%20Pages-222222?style=for-the-badge&logo=github&logoColor=white)
-![PWA Offline](https://img.shields.io/badge/PWA-Offline_Ready-c9a84c?style=for-the-badge&logo=pwa&logoColor=white)
+![PWA Offline](https://img.shields.io/badge/PWA-Offline_Ready-fac21e?style=for-the-badge&logo=pwa&logoColor=white)
 ![No Backend](https://img.shields.io/badge/Backend-None-e0182d?style=for-the-badge&logo=serverless&logoColor=white)
 ![localStorage](https://img.shields.io/badge/Storage-localStorage-0052c8?style=for-the-badge&logo=databricks&logoColor=white)
 ![Spec Driven](https://img.shields.io/badge/Dev-Spec--Driven-00a64e?style=for-the-badge&logo=githubactions&logoColor=white)
@@ -52,7 +52,7 @@ organizador, en cancha, sin conexión a un servidor propio:
   Top 8, Top 16)
 - **Eliminación directa** — bracket visual por rondas con nombres correctos
   en todo momento, penales en caso de empate, avance automático de ganadores
-- **Campeón** — pantalla especial con animación de confetti
+- **Campeón** — pantalla especial con el trofeo y los colores de la competición
 - **Dashboard** — vista general del torneo desde cualquier punto
 - **Exportar / Importar JSON** — comparte el estado del torneo o hacé un backup
 - **Funciona sin conexión** — instalá la app y seguí registrando resultados
@@ -65,7 +65,7 @@ organizador, en cancha, sin conexión a un servidor propio:
 &nbsp;&nbsp;
 <img src="./assets/readme/screenshots/03-eliminacion.png" width="220" alt="Bracket de eliminación directa">
 &nbsp;&nbsp;
-<img src="./assets/readme/screenshots/04-campeon.png" width="220" alt="Pantalla de campeón con confetti">
+<img src="./assets/readme/screenshots/04-campeon.png" width="220" alt="Pantalla de campeón">
 </div>
 
 ---
@@ -82,7 +82,7 @@ organizador, en cancha, sin conexión a un servidor propio:
 | Compartir | Archivo JSON | Enlace para seguir y enlace secreto para editar |
 | Tecnología | HTML, CSS y JavaScript sin compilar | Svelte 5, TypeScript, Vite y Cloudflare Workers |
 
-La app actual solo recibe correcciones. Lo nuevo va en la versión pública, que puede
+La app actual solo recibe correcciones y mejoras de aspecto. Lo nuevo va en la versión pública, que puede
 importar los torneos exportados desde la actual. Cómo actualizarla:
 [`publica/README.md`](publica/README.md#actualizar).
 
@@ -96,7 +96,7 @@ El resto de este documento describe la **app actual**.
 | CSS3 + Tailwind CDN | Estilos y layout, mobile-first y adaptado a desktop |
 | JavaScript ES6+ | Toda la lógica, sin build ni bundlers |
 | Font Awesome CDN | Iconografía — cero emojis en toda la interfaz |
-| Google Fonts (Bebas Neue + Inter) | Tipografía |
+| Google Fonts (Saira) | Tipografía |
 | localStorage | Persistencia de datos del torneo |
 | Service Worker | Precache de la app y uso offline real tras la primera carga |
 
@@ -150,22 +150,18 @@ Como no hay servidor, para que otra persona vea el torneo se le envía una copia
 
 ## Paleta de colores
 
-**Mundial 2026** — inspirada en la sede (USA · Canadá · México):
+La app es amarilla y negra en las dos versiones, con tema oscuro y claro:
 
 | Color | Hex | Uso |
 |---|---|---|
-| Negro | `#07090f` | Fondo principal (global, no por competición) |
-| Rojo | `#e0182d` | Eliminación directa, acciones importantes |
-| Azul | `#0052c8` | CTAs, setup, configuración |
-| Verde | `#00a64e` | Fase de grupos, éxito |
-| Dorado | `#c9a84c` | Campeón, trofeo, líder de grupo |
+| Amarillo | `#fac21e` | Cabecera, acción principal, líder y campeón |
+| Negro | `#0c0c0c` | Fondo oscuro y texto sobre amarillo |
+| Blanco | `#ffffff` | Fondo claro y texto sobre negro |
 
-**Champions League** — negro / plata / azul UEFA, sobre el mismo fondo global:
-
-| Color | Hex | Uso |
-|---|---|---|
-| Plata | `#c0c4cc` | Acento de marca y "dorado" de campeón/líder |
-| Azul UEFA | `#0e1e5b` | CTAs, setup, configuración |
+Los colores de cada competición van en su escudo, en las franjas de la cabecera y en
+la pantalla del campeón: azul `#0052c8` y rojo `#e0182d` en Mundial 2026, azul `#2746b8`
+y plata `#8a93a3` en Champions League. El sistema completo está en
+[`publica/DESIGN.md`](publica/DESIGN.md).
 
 Cada competición aporta su propio pool de equipos, textos y formato sugerido
 — el motor de torneo (calendario, posiciones, bracket) no conoce ninguno de

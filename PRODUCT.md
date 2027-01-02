@@ -91,12 +91,9 @@ desacoplado de la capa de tema/formato de cada competición (ver
   "Copa Panas" (v2, multi-competición).
 - Cero emojis en toda la interfaz — únicamente Font Awesome o SVG
   inline.
-- Tipografía: Bebas Neue (títulos/marcadores) + Inter (texto), vía
-  Google Fonts.
-- Paleta Mundial 2026 (se mantiene, no se rediseña): negro `#07090f`,
-  rojo `#e0182d`, azul `#0052c8`, verde `#00a64e`, dorado `#c9a84c`.
-  Champions define su propia paleta a partir de negro/plata/azul UEFA
-  (pendiente de spec específico).
+- Identidad "Camiseta" (spec 016): amarillo `#fac21e` y negro `#0c0c0c`, cortes
+  de 10 grados y letra Saira. Los colores de cada competición son un acento.
+  Ver `publica/DESIGN.md`.
 
 ## Evidence on Hand
 
