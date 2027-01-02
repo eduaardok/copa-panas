@@ -6,9 +6,8 @@
   <img alt="Copa Panas" src="./assets/branding/wordmark-light.png" width="360">
 </picture>
 
-**Torneos de fútbol entre amigos, de principio a fin, sin backend.**
-Multi-competición (Mundial 2026 + Champions League), instalable como app y con
-uso completo sin conexión una vez cargada.
+**Torneos de fútbol entre amigos, de principio a fin.**
+Gratis, sin cuenta, instalable como app y con uso sin conexión una vez cargada.
 
 ![HTML5](https://img.shields.io/badge/HTML5-E34F26?style=for-the-badge&logo=html5&logoColor=white)
 ![CSS3](https://img.shields.io/badge/CSS3-1572B6?style=for-the-badge&logo=css3&logoColor=white)
@@ -18,7 +17,7 @@ uso completo sin conexión una vez cargada.
 
 ![GitHub Pages](https://img.shields.io/badge/GitHub%20Pages-222222?style=for-the-badge&logo=github&logoColor=white)
 ![PWA Offline](https://img.shields.io/badge/PWA-Offline_Ready-fac21e?style=for-the-badge&logo=pwa&logoColor=white)
-![No Backend](https://img.shields.io/badge/Backend-None-e0182d?style=for-the-badge&logo=serverless&logoColor=white)
+![Cloudflare Workers](https://img.shields.io/badge/Cloudflare_Workers-F38020?style=for-the-badge&logo=cloudflare&logoColor=white)
 ![localStorage](https://img.shields.io/badge/Storage-localStorage-0052c8?style=for-the-badge&logo=databricks&logoColor=white)
 ![Spec Driven](https://img.shields.io/badge/Dev-Spec--Driven-00a64e?style=for-the-badge&logo=githubactions&logoColor=white)
 
@@ -32,12 +31,16 @@ uso completo sin conexión una vez cargada.
 ## Qué es Copa Panas
 
 Nació como **Torneo Amigos FC 26**, una app fija para el Mundial 2026. Hoy es
-**Copa Panas**: multi-competición desde el arranque — elegís **Mundial 2026**
+**Copa Panas**: multi-competición desde el arranque — eliges **Mundial 2026**
 o **Champions League** en una pantalla inicial — con el mismo motor de torneo
 por debajo, desacoplado de tema y formato.
 
-Gestiona el ciclo completo de un torneo amateur, desde el celular del
-organizador, en cancha, sin conexión a un servidor propio:
+El repositorio tiene [dos versiones](#dos-versiones-en-este-repositorio): la app actual,
+que funciona sin servidor, y la versión pública, que usa uno solo para compartir
+torneos con un enlace.
+
+La app actual gestiona el ciclo completo de un torneo amateur, desde el celular del
+organizador y en la cancha:
 
 - **Selección de competición** — Mundial 2026 o Champions League, cada una con
   su propio pool de equipos, paleta y formato sugerido
@@ -54,8 +57,8 @@ organizador, en cancha, sin conexión a un servidor propio:
   en todo momento, penales en caso de empate, avance automático de ganadores
 - **Campeón** — pantalla especial con el trofeo y los colores de la competición
 - **Dashboard** — vista general del torneo desde cualquier punto
-- **Exportar / Importar JSON** — comparte el estado del torneo o hacé un backup
-- **Funciona sin conexión** — instalá la app y seguí registrando resultados
+- **Exportar / Importar JSON** — comparte el estado del torneo o haz un respaldo
+- **Funciona sin conexión** — instala la app y sigue registrando resultados
   aunque se corte la señal en la cancha
 
 <div align="center">
@@ -79,7 +82,8 @@ organizador, en cancha, sin conexión a un servidor propio:
 | Torneos | Uno a la vez | Varios por dispositivo |
 | Formatos | Grupos y eliminación | Grupos y eliminación, liga o solo eliminación |
 | Personalización | Mundial o Champions | Plantillas, equipos, colores, logo, puntaje y desempates |
-| Compartir | Archivo JSON | Enlace para seguir y enlace secreto para editar |
+| Servidor | No usa | Solo al compartir: Cloudflare Workers y D1 |
+| Compartir | Archivo JSON, sin actualización automática | Enlace para seguir, que se actualiza solo, y enlace secreto para editar |
 | Tecnología | HTML, CSS y JavaScript sin compilar | Svelte 5, TypeScript, Vite y Cloudflare Workers |
 
 La app actual solo recibe correcciones y mejoras de aspecto. Lo nuevo va en la versión pública, que puede
@@ -122,8 +126,8 @@ https://eduaardok.github.io/copa-panas/
 ```
 
 Funciona igual desde el celular — Chrome para Android y Safari para iOS 15+ —
-y en navegadores de escritorio modernos. Cargala una vez con conexión: desde
-ahí podés instalarla como app y seguir usándola sin internet.
+y en navegadores de escritorio modernos. Cárgala una vez con conexión: desde
+ahí puedes instalarla como app y seguir usándola sin internet.
 
 ---
 
@@ -137,7 +141,9 @@ ahí podés instalarla como app y seguir usándola sin internet.
 
 ## Compartir el torneo
 
-Como no hay servidor, para que otra persona vea el torneo se le envía una copia:
+La app actual no tiene servidor: para que otra persona vea el torneo se le envía una
+copia. Para compartir con un enlace que se actualiza solo está la
+[versión pública](https://copa-panas.edok.workers.dev).
 
 1. Ve a **Config → Exportar JSON**
 2. Manda el archivo por WhatsApp
