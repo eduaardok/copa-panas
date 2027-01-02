@@ -1580,7 +1580,7 @@ function renderizarFaseGrupos() {
     // Tab
     const tab = document.createElement('button');
     tab.type = 'button';
-    tab.className = 'grupo-tab';
+    tab.className = 'pestana';
     marcarActivo(tab, idx === grupoActivo);
     tab.textContent = grupo.nombre;
     tab.onclick = () => {
@@ -2163,7 +2163,7 @@ function renderizarEliminacion() {
   rondas.forEach(ronda => {
     const tab = document.createElement('button');
     tab.type = 'button';
-    tab.className = 'ronda-tab';
+    tab.className = 'pestana';
     marcarActivo(tab, ronda === rondaActiva);
     tab.textContent = nombreRondaEliminacion(ronda);
     tab.onclick = () => { rondaActiva = ronda; renderizarEliminacion(); };

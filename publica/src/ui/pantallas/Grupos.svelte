@@ -7,6 +7,7 @@
   import DialogoPartido from '../piezas/DialogoPartido.svelte';
   import FilaPartido from '../piezas/FilaPartido.svelte';
   import Icono from '../piezas/Icono.svelte';
+  import Pestanas from '../piezas/Pestanas.svelte';
   import Siguiente from '../piezas/Siguiente.svelte';
   import Tabla from '../piezas/Tabla.svelte';
   let { t, soloLectura = false }: { t: Torneo; soloLectura?: boolean } = $props();
@@ -42,9 +43,7 @@
     <div class="fichas">{#each empatados as id (id)}<button class="boton" type="button" onclick={() => modificar(t.id, x => elegirCampeonLiga(x, id))}>{t.jugadores.find(j => j.id === id)?.nombre}</button>{/each}</div></section>
 {/if}
 {#if t.grupos.length > 1}
-  <div class="pestanas elegir" role="group" aria-label="Grupo">
-    {#each t.grupos as x, i (x.id)}<label><input type="radio" name="grupo" checked={x.id === g.id} onchange={() => elegir(i)} /><span>{x.nombre}</span></label>{/each}
-  </div>
+  <Pestanas titulo="Grupo" valor={g.id} opciones={t.grupos.map(x => ({ valor: x.id, texto: x.nombre }))} cambiar={id => elegir(t.grupos.findIndex(x => x.id === id))} />
 {/if}
 <div class="zonas">
   {#if faltanAqui[0] || porArmar}
@@ -69,15 +68,10 @@
 {#if abierto}{#key abierto}<DialogoPartido {t} partidoId={abierto} cerrar={() => { abierto = null; }} />{/key}{/if}
 <style>
 .empate { margin-bottom: var(--e5); }
-  .pestanas { display: flex; gap: var(--e1); overflow-x: auto; margin: calc(var(--e5) * -1) calc(var(--e4) * -1) 0; padding: 0 6px; scrollbar-width: none; } .pestanas::-webkit-scrollbar { display: none; }
-  .pestanas label { flex: none; } .pestanas span { position: relative; min-height: 54px; padding: 0 var(--e3); display: grid; place-items: center; font-weight: 600; color: var(--texto-2); }
-  .pestanas input:checked + span { color: var(--marca-texto); font-weight: 800; font-style: italic; font-size: 1.125rem; } .pestanas input:checked + span::after { content: ''; position: absolute; inset: auto 8px 4px; height: 5px; background: var(--marca); transform: skewX(-30deg); }
-  .pestanas input:focus-visible + span { outline-offset: -4px; }
   .zonas { display: grid; gap: 40px; } .zonas > * { min-width: 0; } .sigue { gap: var(--e5); } h3 { margin-bottom: var(--e1); } .sigue > .titular { margin-bottom: -12px; } .antes { margin-top: var(--e3); }
   .posiciones:first-child { margin-top: var(--e5); }
-  @media (min-width: 640px) { .pestanas { margin-inline: 0; margin-bottom: var(--e3); padding: 0; } }
   @media (min-width: 1024px) {
-    .pestanas { margin-top: calc(var(--e6) * -1 + 8px); margin-bottom: var(--e4); } .zonas { grid-template-columns: minmax(0,1fr) minmax(0,1.15fr); grid-template-rows: auto 1fr; gap: 40px 56px; align-items: start; }
+    .zonas { grid-template-columns: minmax(0,1fr) minmax(0,1.15fr); grid-template-rows: auto 1fr; gap: 40px 56px; align-items: start; }
     .sigue, .jugados { grid-column: 1; } .posiciones { margin-top: 0 !important; grid-column: 2; grid-row: 1 / span 2; position: sticky; top: 104px; }
   }
 </style>
