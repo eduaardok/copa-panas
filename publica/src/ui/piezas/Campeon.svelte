@@ -17,8 +17,6 @@
     const local = c.localId === t.campeon;
     return { rival: de(local ? c.visitanteId : c.localId), a: local ? g.a : g.b, b: local ? g.b : g.a, penales: legs[legs.length - 1]?.desempateTipo === 'penales', doble: legs.length > 1 };
   });
-  const PAPEL = [[6, 12, 20, 's'], [86, 8, -25, 'p'], [14, 38, 50, 'p'], [91, 34, 15, 's'], [4, 66, -30, 'c'], [82, 58, 40, 'c'], [24, 7, -15, 'c'], [72, 5, 65, 's'], [94, 78, -50, 'p'], [9, 88, 10, 's']] as const;
-  const COLOR = { p: 'var(--primario)', s: 'var(--secundario)', c: '#fff' };
 
   async function compartir() {
     const text = resumenTexto(t);
@@ -28,31 +26,33 @@
 </script>
 {#if j}
   <section class="campeon" aria-label="Campeón">
-    <div class="papeles" aria-hidden="true">{#each PAPEL as [x, y, g, c], i}<i style="left:{x}%;top:{y}%;background:{COLOR[c]};--g:{g}deg;animation-delay:{i * 40}ms"></i>{/each}</div>
-    <svg viewBox="0 0 200 210" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="13"><path d="M52 36H18c0 40 14 62 46 66" /><path d="M148 36h34c0 40-14 62-46 66" /></g><path d="M46 14h108v52c0 40-22 66-54 66S46 106 46 66ZM90 128h20l6 42H84ZM62 168h76v14H62zM48 186h104v18H48z" fill="currentColor" /><path d="M62 28h16v44c0 16 4 27 11 36C70 100 62 84 62 66Z" fill="var(--acento)" /></svg>
-    <div class="quien"><p class="rotulo">Campeón</p><h2 class="marcador entera" style="--n:{largo}">{j.nombre}</h2>{#if j.equipo}<p>con {j.equipo}</p>{/if}</div>
+    <div class="gala" aria-hidden="true"><i></i><i></i>
+      <svg viewBox="0 0 200 200"><g transform="translate(17 0) skewX(-10)"><path fill-rule="evenodd" fill="currentColor" d="M50 10h100v18h38v26c0 30-18 50-45 53-6 9-14 16-25 20v27h22v20h12v18H48v-18h12v-20h22v-27c-11-4-19-11-25-20C30 104 12 84 12 54V28h38V10Zm0 38H32v8c0 13 6 23 18 28V48Zm100 0v36c12-5 18-15 18-28v-8h-18Z" /><path fill="var(--acento)" d="M66 24h13v48c0 12 3 21 9 29-14-5-22-17-22-32V24Z" /></g></svg></div>
+    <div class="quien"><h2 class="entera" style="--n:{largo}">{j.nombre}</h2><p>{j.equipo ? `Campeón con ${j.equipo}` : 'Campeón del torneo'}</p></div>
     <div class="pie">
-      {#if final}<p class="final"><span class="entera"><strong>{j.nombre}</strong></span><span class="medio"><span class="marcador">{final.a} : {final.b}</span><span class="chico">Final{final.doble ? ', global' : ''}{final.penales ? ', por penales' : ''}</span></span><span class="entera der">{final.rival?.nombre}</span></p>{/if}
-      {#if !soloLectura}<button class="boton claro ancho" type="button" onclick={compartir}><Icono nombre="compartir" />Compartir el resultado</button>{/if}
+      {#if final}<p class="final"><span class="entera"><strong>{j.nombre}</strong></span><span class="medio"><span class="marcador"><span>{final.a}</span><span class="guion" aria-hidden="true"></span><span class="oculto-visual"> a </span><span class="dos">{final.b}</span></span><span class="chico">Final{final.doble ? ', global' : ''}{final.penales ? ', por penales' : ''}</span></span><span class="entera der">{final.rival?.nombre}</span></p>{/if}
+      {#if !soloLectura}<button class="boton primario ancho" type="button" onclick={compartir}><Icono nombre="compartir" tam={20} />Compartir el resultado</button>{/if}
     </div>
   </section>
 {/if}
 <style>
-  .campeon { position: relative; overflow: hidden; margin: -24px -16px 32px; min-height: calc(100vh - 190px); min-height: calc(100svh - 190px - var(--abajo)); display: flex; flex-direction: column; align-items: center; background: var(--acento); color: var(--sobre-acento); text-align: center; }
-  svg { position: relative; width: min(44vw, 176px); margin-top: auto; padding-top: 24px; animation: alzar 600ms var(--salida); }
-  .quien { padding: 12px 20px 24px; margin-bottom: auto; width: 100%; position: relative; } .rotulo { font-size: var(--t-medio); font-weight: 600; }
-  h2 { --ancho: 100vw; font-size: clamp(2.25rem, calc((var(--ancho) - 56px) / (var(--n) * .43)), 7.5rem); line-height: .9; margin: 8px 0; }
-  .pie { position: relative; width: 100%; padding: 16px; display: grid; gap: 14px; background: #0b1220; color: #fff; }
+.campeon { position: relative; overflow: hidden; margin: calc(var(--e5) * -1) calc(var(--e4) * -1) 40px; min-height: calc(100vh - 190px); min-height: calc(100svh - 190px - var(--abajo)); display: grid; grid-template-rows: minmax(200px, 1fr) auto auto; background: var(--acento); color: var(--sobre-acento); }
+  /* Las franjas de la cabecera siguen hacia abajo y cruzan el póster */
+  .gala { position: relative; display: grid; align-items: end; padding: var(--e5) var(--e4) 0; } .gala i { position: absolute; top: -10%; bottom: 0; right: 96px; width: 44px; background: var(--primario); transform: skewX(var(--inclina)); transform-origin: top; animation: caer var(--momento) var(--salida) backwards; } .gala i + i { right: 30px; background: var(--secundario); animation-delay: 80ms; }
+  svg { position: relative; width: min(46vw, 200px); animation: alzar var(--momento) var(--salida) 120ms backwards; }
+  .quien { padding: var(--e3) var(--e4) var(--e5); min-width: 0; } .quien p { font-size: var(--t-medio); font-weight: 600; margin-top: var(--e2); }
+  h2 { --ancho: 100vw; font-size: clamp(2.5rem, calc((var(--ancho) - 40px) / (var(--n) * .46)), 7.5rem); line-height: .88; letter-spacing: -.035em; padding-right: .08em; animation: descubrir var(--momento) var(--salida) 200ms backwards; }
+  .pie { --foco: #fff; width: 100%; padding: var(--e4) var(--e4) 20px; display: grid; gap: 14px; background: var(--tinta); color: #fff; }
   /* Con letra muy grande, los nombres bajan de línea en vez de partirse */
-  .final { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 4px 12px; text-align: left; } .final > .entera { flex: 1 1 5rem; min-width: 0; } .der { text-align: right; } .medio { text-align: center; display: grid; } .medio .marcador { font-size: var(--t-marcador); }
-  strong { font-weight: 600; } .chico, .der { color: #b4bfce; }
-  .papeles { position: absolute; inset: 0; }
-  .papeles i { position: absolute; width: 12px; height: 22px; transform: rotate(var(--g)); animation: caer 700ms var(--salida) backwards; }
-  @keyframes alzar { from { transform: translateY(16px) scale(.94); opacity: 0; } }
-  @keyframes caer { from { transform: translateY(-80px) rotate(calc(var(--g) - 120deg)); opacity: 0; } }
+  .final { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 4px 12px; } .final > .entera { flex: 1 1 5rem; min-width: 0; } .der { text-align: right; } .medio { display: grid; justify-items: center; gap: 2px; }
+  .medio .marcador { display: flex; align-items: center; gap: 10px; font-size: 3.25rem; color: var(--marca); } .dos { color: #b9b9b9; } .guion { width: 16px; height: 5px; background: #8c8c8c; transform: skewX(var(--inclina)); } .chico, .der { color: #b9b9b9; }
+  @keyframes caer { from { transform: translateY(-105%) skewX(var(--inclina)); } }
+  @keyframes alzar { from { transform: translateY(28px) scale(.94); opacity: 0; } }
+  @keyframes descubrir { from { clip-path: polygon(0 0, 0 0, -12% 100%, -12% 100%); } to { clip-path: polygon(0 0, 112% 0, 100% 100%, -12% 100%); } }
   @media (min-width: 1024px) {
-    .campeon { margin: 0 0 40px; min-height: 340px; border-radius: 20px; display: grid; grid-template-columns: auto minmax(0,1fr) 380px; text-align: left; }
-    svg { width: 220px; margin: 0 0 0 48px; padding: 0; } .quien { margin: 0; padding: 32px; } h2 { --ancho: calc(min(100vw, 1200px) - 704px); } .pie { align-self: stretch; align-content: center; padding: 32px; gap: 24px; }
+    .campeon { margin: 0 0 var(--e7); min-height: 360px; grid-template: auto / 300px minmax(0,1fr) 360px; align-items: center; }
+    .gala { align-self: stretch; align-items: center; padding: var(--e5) 0 var(--e5) var(--e6); } .gala i { right: 40px; width: 52px; bottom: -10%; } .gala i + i { right: -36px; } svg { width: 210px; }
+    .quien { padding: var(--e6) var(--e5) var(--e6) 72px; } h2 { --ancho: calc(min(100vw, 1200px) - 780px); } .pie { align-self: stretch; align-content: center; padding: var(--e6); gap: var(--e5); }
   }
-  @media (prefers-reduced-motion: reduce) { svg { animation-name: aparecer; } .papeles i { animation: none; } }
+  @media (prefers-reduced-motion: reduce) { .gala i, svg, h2 { animation: aparecer 300ms ease backwards; } }
 </style>

@@ -3,6 +3,7 @@
   import { alteraClasificacion, anotarEliminacion, anotarGrupo, definirClasificados, nombreDeRonda, pideDesempate, type Desempate, type Marcador } from '../../datos/torneo';
   import { global, legsDe } from '../../motor';
   import { avisar, buscar, deshacer, modificar, preguntar } from '../estado.svelte';
+  import { rodar } from '../mover';
   import { ir } from '../ruta.svelte';
   import Dialogo from './Dialogo.svelte';
   import Icono from './Icono.svelte';
@@ -37,6 +38,7 @@
     gl = lado === 'l' ? nuevo : gl.trim() || '0';
     gv = lado === 'v' ? nuevo : gv.trim() || '0';
     error = '';
+    if (nuevo !== v) rodar(document.getElementById(lado === 'l' ? 'goles-0' : 'goles-1'), d);
   }
   // Con pantalla táctil, enfocar el número abriría el teclado encima de los botones
   const tactil = matchMedia('(pointer: coarse)').matches;
@@ -104,10 +106,10 @@
           {const j = $derived(t.jugadores.find(x => x.id === lado.id))}
           <div class="lado">
             <label for="goles-{i}"><strong class="entera">{j?.nombre}</strong>{#if j?.equipo}<span class="entera chico suave">{j.equipo}</span>{/if}</label>
-            <input id="goles-{i}" class="marcador" inputmode="numeric" autocomplete="off" maxlength="2" placeholder="–" value={lado.v} data-foco={i === 0 && !tactil ? '' : undefined} onfocus={e => e.currentTarget.select()} oninput={e => { if (lado.k === 'l') gl = e.currentTarget.value; else gv = e.currentTarget.value; error = ''; }} />
+            <div class="camiseta"><div class="ventana"><input id="goles-{i}" class="marcador" inputmode="numeric" autocomplete="off" maxlength="2" placeholder="–" value={lado.v} data-foco={i === 0 && !tactil ? '' : undefined} onfocus={e => e.currentTarget.select()} oninput={e => { if (lado.k === 'l') gl = e.currentTarget.value; else gv = e.currentTarget.value; error = ''; }} /></div></div>
             <div class="pasos">
-              <button type="button" class="boton icono" aria-label="Un gol menos para {j?.nombre}" onclick={() => paso(lado.k, -1)}><Icono nombre="menos" tam={26} /></button>
-              <button type="button" class="boton icono" aria-label="Un gol más para {j?.nombre}" onclick={() => paso(lado.k, 1)}><Icono nombre="mas" tam={26} trazo={2.6} /></button>
+              <button type="button" class="boton icono" aria-label="Un gol menos para {j?.nombre}" onclick={() => paso(lado.k, -1)}><Icono nombre="menos" tam={24} /></button>
+              <button type="button" class="boton icono" aria-label="Un gol más para {j?.nombre}" onclick={() => paso(lado.k, 1)}><Icono nombre="mas" tam={24} /></button>
             </div>
           </div>
         {/each}
@@ -116,7 +118,7 @@
       {#if empate}
         <fieldset>
           <legend>{legs.length > 1 ? 'Global empatado. ' : ''}{t.config.penales ? '¿Quién ganó los penales?' : '¿Quién avanza?'}</legend>
-          <div class="opciones">
+          <div class="opciones elegir">
             {#each [partido.localId, partido.visitanteId] as id (id)}
               <label><input type="radio" name="avanza" checked={avanza === id} onchange={() => { avanza = id; error = ''; }} /><span class="entera">{nombre(id)}</span></label>
             {/each}
@@ -130,10 +132,13 @@
   </Dialogo>
 {/if}
 <style>
-  .lados { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: 16px; } .lado { display: flex; flex-direction: column; gap: 10px; }
-  label[for] { flex: 1; text-align: center; line-height: 1.3; } label[for] > * { display: block; } strong { font-weight: 600; }
-  .lado input { --foco: var(--primario-texto); width: 100%; height: 104px; padding: 8px 0 0; border: 1px solid var(--borde-control); border-radius: 14px; background: var(--placa); color: var(--placa-texto); text-align: center; font-size: 5.25rem; caret-color: #fff; } .lado input::placeholder { color: var(--placa-2); opacity: 1; }
-  .pasos { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; } .pasos .boton { width: auto; min-height: 56px; }
+.lados { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: var(--e3); } .lado { display: flex; flex-direction: column; gap: var(--e3); }
+  label[for] { flex: 1; text-align: center; line-height: 1.3; } label[for] > * { display: block; } strong { font-weight: 700; font-size: 1.125rem; }
+  /* Los goles van como el número de una camiseta */
+  .camiseta { position: relative; isolation: isolate; } .camiseta::before { content: ''; position: absolute; z-index: -1; inset: 0 11px; background: var(--marca); border-radius: var(--radio); transform: skewX(var(--inclina)); }
+  :global([data-tema='claro']) .camiseta::before { box-shadow: 0 0 0 2px var(--tinta); } .camiseta:focus-within::before { outline: 3px solid var(--foco); outline-offset: 3px; }
+  .ventana { overflow: hidden; } .ventana input { display: block; width: 100%; height: 124px; padding: 0; border: 0; background: none; color: var(--tinta); text-align: center; font-size: 6rem; letter-spacing: -.04em; caret-color: var(--tinta); } .ventana input:focus-visible { outline: none; } .ventana input::placeholder { color: var(--tinta-2); opacity: 1; } .ventana input::selection { background: var(--tinta); color: var(--marca); }
+  .pasos { display: grid; grid-template-columns: 1fr 1fr; gap: 0; } .pasos .boton { width: auto; min-height: 56px; }
   .lectura { text-align: center; font-weight: 600; }
-  @media (max-height: 480px) { .lado input { height: 64px; font-size: 3rem; } .pasos .boton { min-height: 44px; } }
+  @media (max-height: 480px) { .ventana input { height: 64px; font-size: 3.25rem; } .pasos .boton { min-height: 44px; } }
 </style>

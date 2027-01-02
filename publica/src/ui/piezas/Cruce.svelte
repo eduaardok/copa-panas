@@ -18,7 +18,7 @@
       {#each [c.localId, c.visitanteId] as id, i (i)}
         {const j = $derived(de(id))}
         <div class={['fila-j', { pierde: ganador !== null && ganador !== id }]}>
-          {#if id}{#if ganador === id && c.visitanteId}<span class="visto"><Icono nombre="bien" tam={18} trazo={3} /><span class="oculto-visual">Avanza</span></span>{/if}
+          {#if id}{#if ganador === id && c.visitanteId}<span class="visto"><Icono nombre="bien" tam={16} /><span class="oculto-visual">Avanza</span></span>{/if}
             <span class="textos"><span class="nombre entera">{j?.nombre}</span>{#if j?.equipo}<span class="entera chico suave">{j.equipo}</span>{/if}</span>
           {:else}<span class="suave">Pase directo</span>{/if}
         </div>
@@ -39,17 +39,17 @@
   {#if ultimo?.desempateGanadorId}<p class="pie chico suave">Avanza {de(ultimo.desempateGanadorId)?.nombre}{ultimo.desempateTipo === 'penales' ? ' por penales' : ''}</p>{/if}
 </div>
 <style>
-  .cruce { position: relative; border-radius: 14px; background: var(--tarjeta); overflow: hidden; } .cuerpo { display: flex; min-height: 120px; }
+.cruce { position: relative; background: var(--alto); } .cuerpo { display: flex; min-height: 124px; }
   .nombres { flex: 1; min-width: 0; display: grid; grid-auto-rows: 1fr; } .doble .nombres { padding-top: 1.625rem; }
-  .fila-j { display: flex; align-items: center; gap: 6px; padding: 6px 12px; min-width: 0; line-height: 1.3; } .fila-j + .fila-j { border-top: 1px solid var(--borde); }
-  .textos { min-width: 0; } .textos > span { display: block; } .nombre { font-weight: 600; } .pierde .nombre { font-weight: 400; color: var(--texto-2); } .visto { color: var(--verde); }
-  .goles { flex: none; width: 3.75rem; padding: 0; display: flex; flex-direction: column; border: 0; border-left: 1px solid var(--borde); background: var(--placa); color: var(--placa-texto); }
-  .gol { flex: 1; display: grid; place-items: center; font-size: var(--t-nombre); } .gol + .gol { border-top: 1px solid var(--borde-control); } .menos { color: var(--placa-2); }
-  .leg { height: 1.625rem; display: grid; place-items: center; font-size: var(--t-chico); }
-  .falta { width: 5.5rem; background: var(--primario); color: var(--sobre-primario); } .doble .falta { width: 4.6rem; } div.falta { background: var(--elevado); color: var(--texto-2); }
-  .anotar { flex: 1; display: grid; place-items: center; font-weight: 600; } .pie { padding: 8px 12px; border-top: 1px solid var(--borde); overflow-wrap: anywhere; }
+  .fila-j { display: flex; align-items: center; gap: var(--e2); padding: 6px 14px; min-width: 0; line-height: 1.3; } .fila-j + .fila-j { border-top: 2px solid var(--fondo); }
+  .textos { min-width: 0; } .textos > span { display: block; } .nombre { font-weight: 700; } .pierde .nombre { font-weight: 400; color: var(--texto-2); } .visto { color: var(--verde); }
+  .goles { flex: none; width: 4rem; padding: 0; display: flex; flex-direction: column; border: 0; border-left: 2px solid var(--fondo); background: none; color: var(--marca-texto); }
+  .gol { flex: 1; display: grid; place-items: center; font-size: 2.25rem; } .gol + .gol { border-top: 2px solid var(--fondo); } .menos { color: var(--texto-2); }
+  .leg { height: 1.625rem; display: grid; place-items: center; font-size: var(--t-chico); color: var(--texto-2); }
+  .falta { width: 6rem; background: var(--marca); color: var(--tinta); } .falta .leg { color: inherit; } .doble .falta { width: 4.75rem; } div.falta { background: var(--mas-alto); color: var(--texto-2); }
+  .anotar { flex: 1; display: grid; place-items: center; font-weight: 800; font-style: italic; } .pie { padding: var(--e2) 14px; border-top: 2px solid var(--fondo); overflow-wrap: anywhere; }
   button.goles { cursor: pointer; } button.goles:focus-visible { --foco: currentColor; outline-offset: -5px; }
-  /* Con un solo partido, toda la tarjeta responde al toque */
+  /* Con un solo partido, todo el cruce responde al toque */
   .cruce:not(.doble) button.goles::after { content: ''; position: absolute; inset: 0; }
-  @media (hover: hover) and (pointer: fine) { .cruce:not(.doble):has(button):hover { background: var(--elevado); } .doble button.goles:hover { text-decoration: underline; } }
+  @media (hover: hover) and (pointer: fine) { .cruce:not(.doble):has(button):hover { background: var(--mas-alto); } button.falta:hover, .cruce:not(.doble):hover button.falta { background: var(--marca-viva); } .doble button.goles:hover { text-decoration: underline; } }
 </style>

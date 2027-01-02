@@ -31,15 +31,17 @@
   {#if pasan.size}<p class="chico suave clave" aria-hidden="true"><span class="marcador puesto pasa">1</span>{abierta ? 'Pasarían con los resultados de hoy' : 'Clasificados a la llave'}</p>{/if}
 </div>
 <style>
-  table { width: 100%; border-collapse: collapse; table-layout: fixed; font-variant-numeric: tabular-nums; }
-  th, td { padding: 8px 2px; text-align: center; font-weight: 400; width: min(2.6em, 14vw); }
-  th:first-child, td:first-child { width: min(2.375rem, 48px); padding-left: 0; text-align: left; } th.izq { width: auto; text-align: left; }
+table { width: 100%; border-collapse: collapse; table-layout: fixed; font-variant-numeric: tabular-nums; }
+  th, td { padding: 6px 2px; text-align: center; font-weight: 400; width: min(2.6em, 14vw); }
+  th:first-child, td:first-child { width: min(3.25rem, 60px); padding-left: 0; text-align: left; } th.izq { width: auto; text-align: left; }
   thead th { font-size: var(--t-chico); color: var(--texto-2); } abbr { text-decoration: none; }
-  tbody tr { border-top: 1px solid var(--borde); } tbody tr.corte { border-top: 2px dashed var(--borde-control); } tbody th { font-weight: 600; line-height: 1.3; } tbody th .entera { display: block; }
+  tbody tr { border-top: 1px solid var(--linea); height: 58px; } tbody tr:last-child { border-bottom: 1px solid var(--linea); } tbody tr.corte { border-top: 4px solid var(--marca-texto); } tbody th { font-weight: 600; line-height: 1.3; } tbody th .entera { display: block; }
   .equipo { font-size: var(--t-chico); font-weight: 400; color: var(--texto-2); }
-  .puesto { width: min(1.75rem, 40px); height: min(1.75rem, 40px); display: grid; place-items: center; border-radius: 7px; font-size: var(--t-medio); color: var(--texto-2); } .pasa { background: var(--primario); color: var(--sobre-primario); box-shadow: 0 0 0 1px var(--primario-texto); }
-  .pts { font-size: var(--t-nombre); } td:last-child, th:last-child { text-align: right; padding-right: 0; }
-  .clave { display: flex; align-items: center; gap: 8px; } .clave .puesto { width: 1.375rem; height: 1.375rem; flex: none; font-size: var(--t-base); }
+  /* El puesto es el dorsal */
+  .puesto { position: relative; isolation: isolate; width: 2.375rem; max-width: 48px; height: 2.625rem; display: grid; place-items: center; font-size: 2.375rem; letter-spacing: -.04em; color: var(--texto-2); }
+  .pasa { color: var(--puesto-texto); } .pasa::before { content: ''; position: absolute; z-index: -1; inset: 0; background: var(--puesto-fondo); transform: skewX(var(--inclina)); }
+  .pts { font-size: var(--t-grande); } td:last-child, th:last-child { text-align: right; padding-right: 0; }
+  .clave { display: flex; align-items: center; gap: var(--e2); } .clave .puesto { width: 1.375rem; height: 1.5rem; flex: none; font-size: 1.375rem; }
   .amplio { display: none; }
   @media (min-width: 640px) { .amplio { display: table-cell; } }
 </style>

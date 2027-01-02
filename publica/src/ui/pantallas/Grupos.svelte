@@ -34,15 +34,15 @@
 </script>
 {#snippet fechas(ps: PartidoGrupo[])}
   {#each [...new Set(ps.map(p => p.jornada))] as n (n)}
-    <div class="pila-s"><h3 class="chico suave">Fecha {n}</h3>{#each ps.filter(p => p.jornada === n) as p (p.id)}<FilaPartido {t} partido={p} abrir={abrir(p)} />{/each}</div>
+    <div><h3 class="chico suave">Fecha {n}</h3><div class="filas">{#each ps.filter(p => p.jornada === n) as p (p.id)}<FilaPartido {t} partido={p} abrir={abrir(p)} />{/each}</div></div>
   {/each}
 {/snippet}
 {#if !soloLectura && empatados.length}
-  <section class="nota pila-s" style="margin-bottom:24px"><h2>Hay empate total en el primer lugar. ¿Quién es el campeón?</h2>
+  <section class="nota pila-s empate"><h2>Hay empate total en el primer lugar. ¿Quién es el campeón?</h2>
     <div class="fichas">{#each empatados as id (id)}<button class="boton" type="button" onclick={() => modificar(t.id, x => elegirCampeonLiga(x, id))}>{t.jugadores.find(j => j.id === id)?.nombre}</button>{/each}</div></section>
 {/if}
 {#if t.grupos.length > 1}
-  <div class="pestanas" role="group" aria-label="Grupo">
+  <div class="pestanas elegir" role="group" aria-label="Grupo">
     {#each t.grupos as x, i (x.id)}<label><input type="radio" name="grupo" checked={x.id === g.id} onchange={() => elegir(i)} /><span>{x.nombre}</span></label>{/each}
   </div>
 {/if}
@@ -50,16 +50,16 @@
   {#if faltanAqui[0] || porArmar}
     <section class="pila sigue">
       {#if faltanAqui[0]}<Siguiente {t} partido={faltanAqui[0]} detalle="Fecha {faltanAqui[0].jornada}" abrir={abrir(faltanAqui[0])} />
-      {:else if porArmar && !faltan}<div class="placa pila"><h2>Terminaron los grupos</h2><p>Revisa quiénes pasan y define los cruces.</p><button class="boton claro ancho" type="button" onclick={armar}>Armar la llave</button></div>
-      {:else if otro >= 0}<div class="placa pila"><h2>{g.nombre} terminó</h2><p>{faltan === 1 ? 'Falta 1 partido' : `Faltan ${faltan} partidos`} en otros grupos.</p><button class="boton claro ancho" type="button" onclick={() => elegir(otro)}>Ir al {t.grupos[otro]!.nombre}</button></div>{/if}
+      {:else if porArmar && !faltan}<div class="bloque pila"><h2>Terminaron los grupos</h2><p>Revisa quiénes pasan y define los cruces.</p><button class="boton sobre-marca ancho" type="button" onclick={armar}>Armar la llave</button></div>
+      {:else if otro >= 0}<div class="bloque pila"><h2>{g.nombre} terminó</h2><p>{faltan === 1 ? 'Falta 1 partido' : `Faltan ${faltan} partidos`} en otros grupos.</p><button class="boton sobre-marca ancho" type="button" onclick={() => elegir(otro)}>Ir al {t.grupos[otro]!.nombre}</button></div>{/if}
       {#if resto.length}
         <div class="titular"><h2>Después</h2><span class="chico suave">{resto.length === 1 ? 'Queda 1' : `Quedan ${resto.length}`}</span></div>
         {@render fechas(verTodos ? resto : resto.slice(0, A_LA_VISTA))}
-        {#if resto.length > A_LA_VISTA}<button class="boton simple" type="button" aria-expanded={verTodos} onclick={() => { verTodos = !verTodos; }}><Icono nombre={verTodos ? 'arriba' : 'abajo'} />{verTodos ? 'Ver menos' : `Ver los ${resto.length} pendientes`}</button>{/if}
+        {#if resto.length > A_LA_VISTA}<button class="boton simple al-inicio" type="button" aria-expanded={verTodos} onclick={() => { verTodos = !verTodos; }}><Icono nombre={verTodos ? 'arriba' : 'abajo'} tam={18} />{verTodos ? 'Ver menos' : `Ver los ${resto.length} pendientes`}</button>{/if}
       {/if}
     </section>
   {/if}
-  <section class="pila posiciones"><h2>Posiciones</h2><Tabla {t} grupoId={g.id} />
+  <section class="pila-s posiciones"><h2>Posiciones</h2><Tabla {t} grupoId={g.id} />
     {#if porArmar && faltan}<div class="pila-s antes"><p class="chico suave">Faltan {faltan} de {t.partidosGrupos.length} partidos de grupos. También puedes seguir sin jugarlos.</p><button class="boton" type="button" onclick={armar}>Armar la llave</button></div>{/if}
   </section>
   {#if jugados.length}
@@ -68,13 +68,15 @@
 </div>
 {#if abierto}{#key abierto}<DialogoPartido {t} partidoId={abierto} cerrar={() => { abierto = null; }} />{/key}{/if}
 <style>
-  .pestanas { display: flex; gap: 4px; overflow-x: auto; margin: -16px -16px 16px; padding: 0 12px; border-bottom: 1px solid var(--borde); scrollbar-width: none; } .pestanas::-webkit-scrollbar { display: none; }
-  .pestanas label { position: relative; flex: none; } .pestanas input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
-  .pestanas span { min-height: 48px; padding: 0 10px; display: grid; place-items: center; color: var(--texto-2); border-bottom: 3px solid transparent; }
-  .pestanas input:checked + span { color: var(--primario-texto); font-weight: 600; border-color: var(--primario-texto); } .pestanas input:focus-visible + span { outline: 3px solid var(--foco); outline-offset: -4px; border-radius: 8px; }
-  .zonas { display: grid; gap: 32px; } .zonas > * { min-width: 0; } .sigue > .titular { margin-top: 8px; } .antes { margin-top: 8px; }
+.empate { margin-bottom: var(--e5); }
+  .pestanas { display: flex; gap: var(--e1); overflow-x: auto; margin: calc(var(--e5) * -1) calc(var(--e4) * -1) 0; padding: 0 6px; scrollbar-width: none; } .pestanas::-webkit-scrollbar { display: none; }
+  .pestanas label { flex: none; } .pestanas span { position: relative; min-height: 54px; padding: 0 var(--e3); display: grid; place-items: center; font-weight: 600; color: var(--texto-2); }
+  .pestanas input:checked + span { color: var(--marca-texto); font-weight: 800; font-style: italic; font-size: 1.125rem; } .pestanas input:checked + span::after { content: ''; position: absolute; inset: auto 8px 4px; height: 5px; background: var(--marca); transform: skewX(-30deg); }
+  .pestanas input:focus-visible + span { outline-offset: -4px; }
+  .zonas { display: grid; gap: 40px; } .zonas > * { min-width: 0; } .sigue { gap: var(--e5); } h3 { margin-bottom: var(--e1); } .sigue > .titular { margin-bottom: -12px; } .antes { margin-top: var(--e3); }
+  @media (min-width: 640px) { .pestanas { margin-inline: 0; margin-bottom: var(--e3); padding: 0; } }
   @media (min-width: 1024px) {
-    .pestanas { margin: -16px 0 28px; padding: 0; } .zonas { grid-template-columns: minmax(0,1fr) minmax(0,1.15fr); grid-template-rows: auto 1fr; gap: 32px 48px; align-items: start; }
-    .sigue, .jugados { grid-column: 1; } .posiciones { grid-column: 2; grid-row: 1 / span 2; position: sticky; top: 100px; }
+    .pestanas { margin-top: calc(var(--e6) * -1 + 8px); margin-bottom: var(--e4); } .zonas { grid-template-columns: minmax(0,1fr) minmax(0,1.15fr); grid-template-rows: auto 1fr; gap: 40px 56px; align-items: start; }
+    .sigue, .jugados { grid-column: 1; } .posiciones { grid-column: 2; grid-row: 1 / span 2; position: sticky; top: 104px; }
   }
 </style>
