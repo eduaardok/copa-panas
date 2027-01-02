@@ -3,8 +3,9 @@
   import { PALETAS } from '../../datos/colores';
   import { avisar } from '../estado.svelte';
   import { reducirLogo } from '../logo';
+  import Escudo from './Escudo.svelte';
   let { estilo, cambiar }: { estilo: Estilo; cambiar: (e: Estilo) => void } = $props();
-  const COLORES = [['primario', 'Principal'], ['acento', 'Campeón'], ['secundario', 'Franja']] as const;
+  const COLORES = [['primario', 'Escudo'], ['secundario', 'Franja'], ['acento', 'Campeón']] as const;
 
   const grupo = $props.id();
 
@@ -21,9 +22,10 @@
   }
 </script>
 <div class="pila">
+  <p class="suave chico">Se ven en el escudo, en las franjas de arriba y en la pantalla del campeón.</p>
   <fieldset><legend>Combinaciones listas</legend>
-    <div class="paletas">{#each PALETAS as p (p.nombre)}
-      <label><input type="radio" name={grupo} checked={COLORES.every(([k]) => p.colores[k] === estilo[k])} onchange={() => cambiar({ ...estilo, ...p.colores })} /><span><i aria-hidden="true" style="background:linear-gradient(90deg,{p.colores.primario} 60%,{p.colores.secundario} 60% 80%,{p.colores.acento} 80%)"></i>{p.nombre}</span></label>
+    <div class="paletas elegir">{#each PALETAS as p (p.nombre)}
+      <label><input type="radio" name={grupo} checked={COLORES.every(([k]) => p.colores[k] === estilo[k])} onchange={() => cambiar({ ...estilo, ...p.colores })} /><span><Escudo estilo={{ ...p.colores, logo: '' }} nombre={p.nombre} tam={44} />{p.nombre}</span></label>
     {/each}</div></fieldset>
   <div class="colores">
     {#each COLORES as [k, texto] (k)}
@@ -37,11 +39,11 @@
   </div>
 </div>
 <style>
-  .colores { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
-  input[type='color'] { width: 100%; height: 48px; padding: 4px; border: 1px solid var(--borde-control); border-radius: 12px; background: var(--tarjeta); cursor: pointer; }
-  .subir:focus-within { outline: 3px solid var(--foco); outline-offset: 2px; }
-  .paletas { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 8px; } .paletas label { position: relative; } .paletas input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
-  .paletas span { display: grid; gap: 6px; padding: 6px 6px 8px; text-align: center; border: 2px solid var(--borde); border-radius: 12px; } .paletas i { height: 32px; border-radius: 7px; }
-  .paletas input:checked + span { border-color: var(--texto); font-weight: 600; } .paletas input:focus-visible + span { outline: 3px solid var(--foco); outline-offset: 2px; }
-  img { object-fit: contain; border-radius: 12px; }
+.colores { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--e2); }
+  input[type='color'] { width: 100%; height: 50px; padding: 4px; border: 2px solid var(--linea-control); border-radius: var(--radio); background: none; cursor: pointer; }
+  .subir:focus-within { outline: 3px solid var(--foco); outline-offset: 3px; }
+  .paletas { display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: var(--e2); }
+  .paletas span { height: 100%; display: grid; justify-items: center; align-content: start; gap: 6px; padding: var(--e3) 4px 10px; text-align: center; font-size: var(--t-chico); line-height: 1.25; border: 2px solid var(--linea); border-radius: var(--radio); }
+  .paletas input:checked + span { border-color: var(--texto); font-weight: 800; box-shadow: inset 0 0 0 1px var(--texto); }
+  img { object-fit: contain; border-radius: var(--radio); }
 </style>

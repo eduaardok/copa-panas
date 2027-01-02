@@ -4,6 +4,7 @@
   import { tick } from 'svelte';
   import { sugerirNumGrupos } from '../../motor';
   import { confirmar, datos, modificar, recordarJugadores } from '../estado.svelte';
+  import { repartir } from '../mover';
   import EditorEquipos from '../piezas/EditorEquipos.svelte';
   import EditorEstilo from '../piezas/EditorEstilo.svelte';
   import EditorReglas from '../piezas/EditorReglas.svelte';
@@ -27,6 +28,7 @@
   let numElegido = $state<number | null>(null);
   let cabezas = $state<Record<number, string>>({});
   let lista = $state<HTMLElement>();
+  let zonaGrupos = $state<HTMLElement>();
   const maxGrupos = $derived(Math.max(1, Math.floor(t.jugadores.length / 2)));
   const numGrupos = $derived(Math.min(maxGrupos, numElegido ?? (t.grupos.length || sugerirNumGrupos(t.jugadores.length))));
   const falta = $derived(faltaParaEmpezar(t));
@@ -64,6 +66,13 @@
   async function sortear() {
     if (t.grupos.length && !(await confirmar('¿Sortear otra vez?', 'Los grupos actuales se reemplazan.', 'Sortear'))) return;
     cambiar(x => sortearGrupos(x, numGrupos, cabezas));
+    await tick();
+    repartir(zonaGrupos?.querySelectorAll<HTMLElement>('.sorteado') ?? []);
+  }
+  async function repartirEquipos() {
+    cambiar(sortearEquipos);
+    await tick();
+    repartir(lista?.querySelectorAll<HTMLElement>('input.equipo') ?? []);
   }
   const armarVacios = () => cambiar(x => {
     const y = sortearGrupos({ ...x }, numGrupos);
@@ -85,22 +94,22 @@
         <ul bind:this={lista}>
           {#each t.jugadores as j, i (j.id)}
             <li class="jugador">
-              <span class="marcador suave">{i + 1}</span>
+              <span class="marcador dorsal" aria-hidden="true">{i + 1}</span>
               <input class="nombre" placeholder="Nombre" aria-label="Nombre del jugador {i + 1}" autocomplete="off" maxlength={LIMITES.nombreJugador} value={j.nombre} oninput={e => editar(j.id, { nombre: e.currentTarget.value })} onkeydown={e => alTeclear(e, i)} />
               {#if t.conEquipos}<input class="equipo" placeholder="Equipo" aria-label="Equipo de {j.nombre || `jugador ${i + 1}`}" list="equipos-{t.id}" autocomplete="off" maxlength={LIMITES.equipo} value={j.equipo} oninput={e => editar(j.id, { equipo: e.currentTarget.value })} />{/if}
-              <button class="boton icono simple" type="button" aria-label="Quitar a {j.nombre || `jugador ${i + 1}`}" onclick={() => quitar(j.id)}><Icono nombre="cerrar" /></button>
+              <button class="boton icono simple" type="button" aria-label="Quitar a {j.nombre || `jugador ${i + 1}`}" onclick={() => quitar(j.id)}><Icono nombre="cerrar" tam={18} /></button>
             </li>
           {/each}
         </ul>
       {/if}
       <datalist id="equipos-{t.id}">{#each t.equipos as e}<option value={e}></option>{/each}</datalist>
-      <div class="fila" style="flex-wrap:wrap">
-        <button class="boton crece" type="button" disabled={t.jugadores.length >= LIMITES.jugadores} onclick={() => agregar()}><Icono nombre="mas" />Agregar jugador</button>
-        {#if t.conEquipos && t.jugadores.length > 1}<button class="boton crece" type="button" disabled={!t.equipos.length} onclick={() => cambiar(sortearEquipos)}><Icono nombre="sorteo" />Sortear equipos</button>{/if}
+      <div class="fila envuelve">
+        <button class="boton crece" type="button" disabled={t.jugadores.length >= LIMITES.jugadores} onclick={() => agregar()}><Icono nombre="mas" tam={18} />Agregar jugador</button>
+        {#if t.conEquipos && t.jugadores.length > 1}<button class="boton crece" type="button" disabled={!t.equipos.length} onclick={repartirEquipos}><Icono nombre="sorteo" />Sortear equipos</button>{/if}
       </div>
       {#if t.conEquipos && t.equipos.length < t.jugadores.length && t.equipos.length > 0}<p class="suave chico">Hay menos equipos que jugadores: en el sorteo algunos se repetirán.</p>{/if}
       {#if anteriores.length && t.jugadores.length < LIMITES.jugadores}
-        <div class="pila-s"><h3>De torneos anteriores</h3><div class="fichas">{#each anteriores as n (n)}<button class="ficha" type="button" onclick={() => agregar(n)}><Icono nombre="mas" tam={16} />{n}</button>{/each}</div></div>
+        <div class="pila-s"><h3>De torneos anteriores</h3><div class="fichas">{#each anteriores as n (n)}<button class="ficha" type="button" onclick={() => agregar(n)}><Icono nombre="mas" tam={14} />{n}</button>{/each}</div></div>
       {/if}
     </section>
   </div>
@@ -114,13 +123,13 @@
         {#if t.jugadores.length < 2}<p class="suave">Primero agrega al menos 2 jugadores.</p>{:else}
         <div class="fila">
           <span class="crece">Cantidad de grupos</span>
-          <button class="boton icono" type="button" aria-label="Un grupo menos" disabled={numGrupos <= 1} onclick={() => cambiarNum(-1)}><Icono nombre="menos" /></button>
+          <button class="boton icono" type="button" aria-label="Un grupo menos" disabled={numGrupos <= 1} onclick={() => cambiarNum(-1)}><Icono nombre="menos" tam={20} /></button>
           <output class="marcador numero">{numGrupos}</output>
-          <button class="boton icono" type="button" aria-label="Un grupo más" disabled={numGrupos >= maxGrupos} onclick={() => cambiarNum(1)}><Icono nombre="mas" /></button>
+          <button class="boton icono" type="button" aria-label="Un grupo más" disabled={numGrupos >= maxGrupos} onclick={() => cambiarNum(1)}><Icono nombre="mas" tam={20} /></button>
         </div>
         <details>
           <summary>Fijar cabezas de grupo</summary>
-          <div class="rejilla" style="margin-top:8px">
+          <div class="rejilla">
             {#each { length: numGrupos } as _, g}
               <label class="campo"><span>Grupo {letraGrupo(g)}</span><select class="entrada" value={cabezas[g] ?? ''} onchange={e => { const { [g]: _quitada, ...resto } = cabezas; cabezas = e.currentTarget.value ? { ...resto, [g]: e.currentTarget.value } : resto; }}>
                 <option value="">Al azar</option>
@@ -129,17 +138,17 @@
             {/each}
           </div>
         </details>
-        <div class="fila" style="flex-wrap:wrap">
+        <div class="fila envuelve">
           <button class="boton crece" type="button" onclick={sortear}><Icono nombre="sorteo" />Sortear grupos</button>
           {#if !t.grupos.length}<button class="boton crece" type="button" onclick={armarVacios}>Armarlos a mano</button>{/if}
         </div>
         {#if t.grupos.length && t.grupos.length !== numGrupos}<p class="nota">Sortea otra vez para usar {numGrupos} {numGrupos === 1 ? 'grupo' : 'grupos'}.</p>{/if}
         {#if t.grupos.length}
-          <div class="rejilla">
+          <div class="rejilla" bind:this={zonaGrupos}>
             {#each [...t.grupos, ...(sueltos.length ? [{ id: '', nombre: 'Sin grupo', jugadoresIds: sueltos.map(j => j.id) }] : [])] as g (g.id)}
-              <div class="tarjeta pila-s junto"><h3>{g.nombre}</h3>
+              <div class="grupo"><h3 class="marcador">{g.nombre}</h3>
                 {#each g.jugadoresIds as id (id)}
-                  <label class="fila"><span class="crece entera">{nombreDe(id)}</span><span class="oculto-visual">Grupo de {nombreDe(id)}</span>
+                  <label class="fila sorteado"><span class="crece entera">{nombreDe(id)}</span><span class="oculto-visual">Grupo de {nombreDe(id)}</span>
                     <select class="entrada mover" value={g.id} onchange={e => cambiar(x => moverAGrupo(x, id, e.currentTarget.value || null))}><option value="">–</option>{#each t.grupos as o, i (o.id)}<option value={o.id}>{letraGrupo(i)}</option>{/each}</select></label>
                 {:else}<p class="suave chico">Vacío</p>{/each}
               </div>
@@ -156,20 +165,33 @@
   <button class={['boton primario', { espera: !ultimo }]} type="button" aria-describedby="falta" disabled={!!falta} onclick={comenzar}>Empezar</button>
 </div></div>
 <style>
-  .pasos { display: flex; flex-wrap: wrap; gap: 0 8px; margin: -12px 0 16px; } .pasos li { flex: 1 1 6.5rem; } .pasos button { width: 100%; min-height: 48px; padding: 0; text-align: left; border: 0; border-top: 4px solid var(--borde-control); background: none; color: var(--texto-2); cursor: pointer; }
-  .pasos .hecho { border-color: var(--primario-texto); } .pasos [aria-current] { border-color: var(--primario-texto); color: var(--primario-texto); font-weight: 600; }
+/* Pasos */
+  .pasos { display: flex; gap: 6px; margin: -8px 0 var(--e5); padding: 0 4px; } .pasos li { flex: 1 1 0; min-width: 0; }
+  .pasos button { position: relative; isolation: isolate; width: 100%; min-height: 48px; padding: 0 var(--e2); border: 0; background: none; font-weight: 600; color: var(--texto-2); cursor: pointer; }
+  .pasos button::before { content: ''; position: absolute; z-index: -1; inset: 0; border: 2px solid var(--linea-control); border-radius: var(--radio); transform: skewX(var(--inclina)); }
+  .pasos .hecho { color: var(--texto); } .pasos .hecho::before { border-color: var(--texto); }
+  .pasos [aria-current] { color: var(--tinta); font-style: italic; font-weight: 800; } .pasos [aria-current]::before { background: var(--marca); border-color: var(--marca); }
+  :global([data-tema='claro']) .pasos [aria-current]::before { border-color: var(--tinta); }
   .paso { display: none; } .paso.visible { display: grid; } h2:focus { outline: none; } .columna { min-width: 0; }
-  .titular { align-items: center; } .numero { font-size: var(--t-nombre); min-width: 32px; text-align: center; }
-  .jugador { display: flex; align-items: center; gap: 6px; min-height: 52px; border-bottom: 1px solid var(--borde-control); } .jugador .marcador { width: 24px; flex: none; font-size: var(--t-medio); padding-top: 3px; } .jugador .boton { width: 44px; min-height: 44px; margin-right: -8px; }
-  .jugador input { flex: 1; min-width: 0; height: 48px; padding: 0 6px; border: 0; border-radius: 6px; background: none; font-size: max(16px, 1rem); text-overflow: ellipsis; } .jugador .nombre { flex-grow: 1.15; font-weight: 600; } .jugador input:focus-visible { outline-offset: -3px; }
-  .jugador input::placeholder { color: var(--texto-2); font-weight: 400; opacity: 1; }
-  .junto { gap: 4px; }
-  .mover { width: 4.75rem; min-height: 44px; height: auto; padding-block: 8px; flex: none; background: var(--fondo); }
-  .pie { position: fixed; inset: auto 0 0; z-index: 20; background: var(--fondo); border-top: 1px solid var(--borde); padding: 12px 16px calc(12px + var(--abajo)); } .dentro { max-width: 1168px; margin: 0 auto; display: flex; align-items: center; gap: 16px; } .seguir { flex: 1; }
+  .titular { align-items: center; } .numero { font-size: 2.25rem; min-width: 44px; text-align: center; }
+
+  /* Jugadores: una línea por persona, con su dorsal */
+  .jugador { display: flex; align-items: center; gap: 6px; min-height: 54px; border-bottom: 1px solid var(--linea); } ul:has(> .jugador) { border-top: 1px solid var(--linea); }
+  .dorsal { width: 38px; flex: none; font-size: var(--t-grande); color: var(--texto-2); } .jugador:focus-within .dorsal { color: var(--marca-texto); }
+  .jugador input { flex: 1; min-width: 0; height: 48px; padding: 0 6px; border: 0; border-radius: var(--radio); background: none; font-size: max(16px, 1rem); text-overflow: ellipsis; } .jugador .nombre { flex-grow: 1.15; font-weight: 600; } .jugador input:focus-visible { outline-offset: -3px; }
+  .jugador input::placeholder { color: var(--texto-2); font-weight: 400; opacity: 1; } .jugador .boton { width: 44px; margin-right: -8px; }
+
+  /* Grupos */
+  .grupo { min-width: 0; padding-top: var(--e3); border-top: 4px solid var(--marca-texto); } .grupo h3 { font-size: var(--t-grande); margin-bottom: var(--e1); } .grupo label { min-height: 54px; border-bottom: 1px solid var(--linea); font-weight: 600; }
+  .mover { width: 4.75rem; min-height: 44px; height: auto; padding-block: 8px; flex: none; }
+
+  /* Pie fijo */
+  .pie { position: fixed; inset: auto 0 0; z-index: 20; background: var(--fondo); border-top: 1px solid var(--linea); padding: var(--e3) var(--e4) calc(var(--e3) + var(--abajo)); } .dentro { max-width: 1152px; margin: 0 auto; display: flex; align-items: center; gap: var(--e4); } .seguir { flex: 1; }
+  @media (max-width: 359.9px) { .pasos button { padding: 0 2px; font-size: var(--t-chico); } }
   @media (max-width: 1023.9px) { .espera { display: none; } }
   @media (min-width: 640px) and (max-width: 1023.9px) { .pasos, .cuerpo { max-width: 720px; margin-inline: auto; } }
   @media (min-width: 1024px) {
-    .pasos, .seguir { display: none; } .paso, .paso.visible { display: grid; } .paso + .paso { margin-top: 32px; }
-    .cuerpo { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: 56px; align-items: start; padding-bottom: 72px; } #falta { text-align: right; }
+    .pasos, .seguir { display: none; } .paso, .paso.visible { display: grid; } .paso + .paso { margin-top: var(--e7); }
+    .cuerpo { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: 64px; align-items: start; padding-bottom: 72px; } #falta { text-align: right; }
   }
 </style>

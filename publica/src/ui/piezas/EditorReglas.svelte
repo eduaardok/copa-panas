@@ -37,26 +37,26 @@
   {#if usaGrupos(config)}
     <details>
       <summary>Puntos y desempates</summary>
-      <div class="pila" style="margin-top:12px">
+      <div class="pila">
         <div class="tres">
           {#each PUNTOS as [k, texto] (k)}
             <label class="campo"><span>{texto}</span><input class="entrada" type="number" inputmode="numeric" min="0" max="10" value={config.puntos[k]} onchange={e => puntos(k, e)} /></label>
           {/each}
         </div>
         <div>
-          <p class="suave chico" style="margin-bottom:8px">Si empatan en puntos, se compara en este orden:</p>
-          <ol class="pila-s">
+          <p class="suave chico antes">Si empatan en puntos, se compara en este orden:</p>
+          <ol class="filas">
             {#each config.desempates as c, i (c)}
               <li class="fila criterio">
                 <span class="marcador">{i + 1}</span><span class="crece">{CRITERIOS[c]}</span>
-                <button class="boton icono simple" type="button" disabled={i === 0} aria-label="Subir {CRITERIOS[c]}" onclick={() => subir(i)}><Icono nombre="arriba" /></button>
-                <button class="boton icono simple" type="button" aria-label="Quitar {CRITERIOS[c]}" onclick={() => poner({ desempates: config.desempates.filter(x => x !== c) })}><Icono nombre="cerrar" /></button>
+                <button class="boton icono simple" type="button" disabled={i === 0} aria-label="Subir {CRITERIOS[c]}" onclick={() => subir(i)}><Icono nombre="arriba" tam={18} /></button>
+                <button class="boton icono simple" type="button" aria-label="Quitar {CRITERIOS[c]}" onclick={() => poner({ desempates: config.desempates.filter(x => x !== c) })}><Icono nombre="cerrar" tam={18} /></button>
               </li>
             {/each}
           </ol>
           {#if libres.length}
-            <div class="fichas" style="margin-top:8px">
-              {#each libres as c (c)}<button class="ficha" type="button" onclick={() => poner({ desempates: [...config.desempates, c] })}><Icono nombre="mas" tam={16} />{CRITERIOS[c]}</button>{/each}
+            <div class="fichas despues">
+              {#each libres as c (c)}<button class="ficha" type="button" onclick={() => poner({ desempates: [...config.desempates, c] })}><Icono nombre="mas" tam={14} />{CRITERIOS[c]}</button>{/each}
             </div>
           {/if}
         </div>
@@ -65,6 +65,7 @@
   {/if}
 </div>
 <style>
-  .tres { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
-  .criterio { padding-left: 14px; background: var(--tarjeta); border-radius: 12px; }
+.tres { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--e2); }
+  .antes { margin-bottom: var(--e2); } .despues { margin-top: var(--e3); }
+  .criterio { min-height: 52px; } .criterio .marcador { width: 26px; font-size: var(--t-grande); color: var(--marca-texto); }
 </style>
