@@ -119,7 +119,7 @@ partida: "colores Tailwind con prefijo `wc-`" listado explícitamente como hardc
   (partido único o agregado de ida/vuelta), se aplican los criterios de desempate reales ya
   existentes en el motor (diferencia de gol → goles a favor → resultado directo, los mismos de
   `calcularPosiciones`). Si tras aplicarlos persiste el empate exacto, el sistema NO fuerza
-  penales automáticamente: la UI presenta un selector manual ("Empate sin definir — elegí quién
+  penales automáticamente: la UI presenta un selector manual ("Empate sin definir — elige quién
   avanza") con los dos jugadores del cruce como opciones, y el organizador decide por cualquier
   motivo externo al sistema (acuerdo entre amigos, sorteo físico, etc.). Esa elección se registra
   como resultado del cruce igual que un resultado por penales, distinguido por el campo
@@ -185,7 +185,7 @@ sería duplicar información ya disponible — se mantiene `desempateTipo: 'pena
 cambios de esquema (ver data-model.md).
 
 **Alternatives considered**:
-- Requerir una confirmación extra ("¿Seguro que querés definir manualmente en vez de penales?")
+- Requerir una confirmación extra ("¿Seguro que quieres definir manualmente en vez de penales?")
   cuando `penales:true`: rechazado — no está pedido por ningún FR, y el propio FR-004a dice que el
   sistema "únicamente registra la decisión, no impone cómo se llegó a ella"; agregar fricción
   contradice esa premisa.

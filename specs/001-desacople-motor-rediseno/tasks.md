@@ -121,7 +121,7 @@ el riesgo es que algún string quede hardcodeado en `app.js` sin que nadie lo no
 - [x] T016 Actualizar `guardarResultado`/`abrirModalResultado` en `app.js` (app.js:1043-1126) para
   leer `estado.configFormato.penales` en vez de derivar el pedido de penales solo del string
   `tipo === 'eliminacion'`, e implementar el selector manual de desempate ("Empate sin definir —
-  elegí quién avanza") para el caso `penales: false` + empate persistente, per
+  elige quién avanza") para el caso `penales: false` + empate persistente, per
   `contracts/motor-api.md`. Depende de T009, T012
 - [x] T016a Extender el selector manual de desempate para que esté disponible en **cualquier**
   partido de eliminación con resultado empatado, sin importar `configFormato.penales` — no solo
