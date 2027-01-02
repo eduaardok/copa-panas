@@ -137,7 +137,7 @@
   /* Los goles van como el número de una camiseta */
   .camiseta { position: relative; isolation: isolate; } .camiseta::before { content: ''; position: absolute; z-index: -1; inset: 0 11px; background: var(--marca); border-radius: var(--radio); transform: skewX(var(--inclina)); }
   :global([data-tema='claro']) .camiseta::before { box-shadow: 0 0 0 2px var(--tinta); } .camiseta:focus-within::before { outline: 3px solid var(--foco); outline-offset: 3px; }
-  .ventana { overflow: hidden; } .ventana input { display: block; width: 100%; height: 124px; padding: 0; border: 0; background: none; color: var(--tinta); text-align: center; font-size: 6rem; letter-spacing: -.04em; caret-color: var(--tinta); } .ventana input:focus-visible { outline: none; } .ventana input::placeholder { color: var(--tinta-2); opacity: 1; } .ventana input::selection { background: var(--tinta); color: var(--marca); }
+  .ventana { overflow: hidden; } .ventana input { display: block; width: 100%; height: 124px; padding: 0; border: 0; background: none; color: var(--tinta); text-align: center; font-size: 6rem; letter-spacing: -.04em; caret-color: var(--tinta); } .ventana input:focus-visible { outline: none; } .ventana input::placeholder { color: var(--tinta-2); opacity: 1; } .ventana input::selection { background: rgba(12,12,12,.2); color: var(--tinta); }
   .pasos { display: grid; grid-template-columns: 1fr 1fr; gap: 0; } .pasos .boton { width: auto; min-height: 56px; }
   .lectura { text-align: center; font-weight: 600; }
   @media (max-height: 480px) { .ventana input { height: 64px; font-size: 3.25rem; } .pasos .boton { min-height: 44px; } }
