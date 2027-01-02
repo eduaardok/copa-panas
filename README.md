@@ -182,7 +182,7 @@ copa-panas/
 ├── sw.js                 — service worker: precache y uso offline
 ├── manifest.json         — metadata PWA (instalable, íconos, tema)
 ├── assets/branding/      — favicons, íconos PWA y wordmark
-├── tests/                — pruebas del motor, la validación y el service worker
+├── tests/                — pruebas del motor, la validación, el service worker y los valores de diseño
 ├── specs/                — especificaciones de las dos versiones
 └── publica/              — versión pública (proyecto aparte)
 ```
