@@ -51,6 +51,7 @@ La app se viste como una camiseta: amarillo y negro lisos, cortes inclinados y n
 ## Color
 
 - **Amarillo y negro son de la app** y no cambian con el torneo. Oscuro: negro con amarillo. Claro: blanco con amarillo y negro.
+- **El campeón**: copa, nombre y su camino en filas que ganan peso hasta la final. En una liga, el podio.
 - **Los colores del torneo** solo aparecen en el escudo, en las dos franjas de la cabecera y en la pantalla del campeón.
 - El amarillo nunca es texto sobre blanco: ahí es fondo, con texto negro encima.
 - Verde es ganador y rojo es borrar o error. Siempre van con un icono o una palabra.

@@ -557,6 +557,45 @@ function filaPartidoHTML(p) {
   return { local: lado(p.localId, '', ganaLocal), centro, visitante: lado(p.visitanteId, 'der', ganaVisitante) };
 }
 
+/** Lo que hizo el campeón, del primer paso al último. `marcador` si fue un cruce; `puntos` si fue su grupo. */
+function caminoCampeon() {
+  const id = estado.campeon;
+  const pasos = [];
+  const grupo = estado.grupos.find(g => g.jugadoresIds.includes(id));
+  if (grupo) {
+    const tabla = posicionesDeGrupo(grupo.id);
+    const puesto = tabla.findIndex(s => s.id === id);
+    pasos.push({ etapa: grupo.nombre, quien: `${puesto + 1}.º del grupo`, puntos: tabla[puesto].pts });
+  }
+  const cruces = estado.cruces.filter(c => c.localId === id || c.visitanteId === id).sort((a, b) => a.ronda - b.ronda);
+  cruces.forEach(c => {
+    const ronda = nombreRondaEliminacion(c.ronda).replace('Semifinales', 'Semifinal');
+    if (!c.visitanteId) { pasos.push({ etapa: ronda, quien: 'Pase directo' }); return; }
+    const legs = legsDeCruce(c.id);
+    const goles = [0, 0];
+    legs.forEach(p => {
+      const local = p.localId === id;
+      goles[0] += (local ? p.golesLocal : p.golesVisitante) || 0;
+      goles[1] += (local ? p.golesVisitante : p.golesLocal) || 0;
+    });
+    const porPenales = legs.some(p => p.desempateTipo === 'penales');
+    pasos.push({
+      etapa: `${ronda}${legs.length > 1 ? ', global' : ''}${porPenales ? ', por penales' : ''}`,
+      quien: jugadorPorId(c.localId === id ? c.visitanteId : c.localId)?.nombre || '?',
+      marcador: goles
+    });
+  });
+  return pasos;
+}
+
+function caminoHTML() {
+  const dato = p => p.marcador
+    ? `<span class="dato titulo">${p.marcador[0]}<span class="guion" aria-hidden="true"></span><span class="oculto-visual"> a </span>${p.marcador[1]}</span>`
+    : p.puntos === undefined ? '' : `<span class="dato titulo">${p.puntos} pts</span>`;
+  return `<ol class="camino" aria-label="Su camino al título">${caminoCampeon().map((p, i) =>
+    `<li style="--i:${i}"><span class="rival"><span class="etapa">${escHtml(p.etapa)}</span><span>${escHtml(p.quien)}</span></span>${dato(p)}</li>`).join('')}</ol>`;
+}
+
 /** Póster del campeón: el nombre se ajusta a su palabra más larga para no partirse. */
 function posterCampeonHTML(campeon) {
   const nombre = campeon?.nombre || '?';
@@ -566,6 +605,7 @@ function posterCampeonHTML(campeon) {
       <svg viewBox="0 0 200 200"><g transform="translate(17 0) skewX(-10)"><path fill-rule="evenodd" fill="currentColor" d="M50 10h100v18h38v26c0 30-18 50-45 53-6 9-14 16-25 20v27h22v20h12v18H48v-18h12v-20h22v-27c-11-4-19-11-25-20C30 104 12 84 12 54V28h38V10Zm0 38H32v8c0 13 6 23 18 28V48Zm100 0v36c12-5 18-15 18-28v-8h-18Z"/><path fill="var(--gold)" d="M66 24h13v48c0 12 3 21 9 29-14-5-22-17-22-32V24Z"/></g></svg>
     </div>
     <div class="quien"><h2 class="titulo" style="--n:${largo}">${escHtml(nombre)}</h2><p>${campeon?.equipo ? `Campeón con ${escHtml(campeon.equipo)}` : 'Campeón del torneo'}</p></div>
+    ${caminoHTML()}
   </section>`;
 }
 

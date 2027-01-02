@@ -219,13 +219,22 @@ button.clasificado-row { width: 100%; min-height: 58px; padding: 6px 0; display:
 .score-input { display: block; width: 100%; height: 124px; padding: 0; border: 0; background: none; color: var(--tinta); text-align: center; font-size: 6rem; letter-spacing: -.04em; caret-color: var(--tinta); -moz-appearance: textfield; } .score-input:focus-visible { outline: none; } .score-input::selection { background: rgba(12,12,12,.2); color: var(--tinta); } .score-input::-webkit-inner-spin-button, .score-input::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
 
 /* ── Campeón: las franjas de la cabecera siguen hacia abajo y cruzan el póster ── */
-.campeon { position: relative; overflow: hidden; margin: -24px -16px 40px; min-height: calc(100vh - 190px); min-height: calc(100svh - 190px - var(--safe-bottom)); display: grid; grid-template-rows: minmax(220px, 1fr) auto; background: var(--gold); color: var(--tinta); }
-.campeon .gala { position: relative; display: grid; align-items: end; padding: 24px 16px 0; } .campeon .gala > i { position: absolute; top: -10%; bottom: 0; right: 96px; width: 44px; background: var(--franja-1); transform: skewX(var(--inclina)); transform-origin: top; animation: caer var(--momento) var(--salida) backwards; } .campeon .gala > i + i { right: 30px; background: var(--franja-2); animation-delay: 80ms; }
-.campeon svg { position: relative; width: min(46vw, 280px); animation: alzar var(--momento) var(--salida) 120ms backwards; }
-.campeon .quien { min-width: 0; padding: 12px 16px 28px; } .campeon .quien p { margin-top: 8px; font-size: 1.25rem; font-weight: 600; }
-.campeon .titulo { --ancho: 100vw; padding-right: .08em; font-size: clamp(2.5rem, calc((var(--ancho) - 40px) / (var(--n) * .46)), 7.5rem); line-height: .88; letter-spacing: -.035em; animation: descubrir var(--momento) var(--salida) 200ms backwards; }
+.campeon { position: relative; overflow: hidden; margin: -24px -16px 40px; min-height: calc(100vh - 190px); min-height: calc(100svh - 190px - var(--safe-bottom)); display: grid; grid-template-rows: minmax(150px, 1fr) auto auto; background: var(--gold); color: var(--tinta); }
+.campeon .gala { position: relative; display: grid; align-items: end; padding: 20px 16px 0; } .campeon .gala > i { position: absolute; top: -10%; bottom: 0; right: 96px; width: 44px; background: var(--franja-1); transform: skewX(var(--inclina)); transform-origin: top; animation: caer var(--momento) var(--salida) backwards; } .campeon .gala > i + i { right: 30px; background: var(--franja-2); animation-delay: 80ms; }
+.campeon svg { position: relative; width: min(32vw, 200px); animation: alzar var(--momento) var(--salida) 120ms backwards; }
+.campeon .quien { min-width: 0; padding: 12px 16px 20px; } .campeon .quien p { margin-top: 8px; font-size: 1.25rem; font-weight: 600; }
+.campeon h2 { --ancho: 100vw; padding: 0 .08em .1em 0; font-size: clamp(2.5rem, calc((var(--ancho) - 40px) / (var(--n) * .46)), 7.5rem); line-height: .88; letter-spacing: -.035em; animation: descubrir var(--momento) var(--salida) 200ms backwards; }
 
 /* En la llave acompaña al cuadro: no ocupa toda la pantalla */
+/* Su camino: cada paso pesa más hasta la final */
+.camino { min-width: 0; margin: 0; padding: 0 16px 24px; list-style: none; }
+.camino li { display: flex; align-items: flex-end; justify-content: space-between; gap: 12px; padding: 10px 0; border-top: 2px solid var(--tinta); animation: llegar 280ms var(--salida) calc(420ms + var(--i) * 60ms) backwards; }
+.camino .rival { display: grid; min-width: 0; overflow-wrap: anywhere; font-size: 1.125rem; font-weight: 600; } .camino .etapa { font-size: .875rem; font-weight: 600; }
+.campeon .dato { flex: none; display: flex; align-items: center; gap: .16em; font-size: 2rem; } .camino .guion { width: .3em; height: .1em; background: currentColor; }
+.camino li:last-child { padding-top: 14px; border-top-width: 6px; } .camino li:last-child .rival { font-size: 1.5rem; font-weight: 800; } .camino li:last-child .etapa { font-size: .875rem; } .camino li:last-child .dato { font-size: 4.5rem; line-height: .85; }
+@keyframes llegar { from { transform: translateX(-18px) skewX(-10deg); opacity: 0; } }
+/* En la pantalla Llave, los cruces de abajo ya cuentan el camino */
+@media (max-width: 1023.9px) { #bracket-container .camino { display: none; } }
 #bracket-container .campeon { min-height: 0; margin-top: 8px; }
 
 /* ── Movimiento ── */
@@ -269,7 +278,7 @@ button.clasificado-row { width: 100%; min-height: 58px; padding: 6px 0; display:
   #grupos-content { display: grid; grid-template-columns: minmax(0,1.15fr) minmax(0,1fr); gap: 24px 56px; align-items: start; } #grupos-content > .posiciones { position: sticky; top: 104px; }
   #dashboard-grupos .tablas { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 32px 48px; } .rondas-resumen { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 8px 48px; align-items: start; }
   .bracket-round { grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); }
-  .campeon { margin: 0 0 48px; min-height: 360px; grid-template: auto / 300px minmax(0,1fr); align-items: center; } .campeon .gala { align-self: stretch; align-items: center; padding: 24px 0 24px 32px; } .campeon .gala > i { right: 40px; width: 52px; bottom: -10%; } .campeon .gala > i + i { right: -36px; } .campeon svg { width: 210px; } .campeon .quien { padding: 32px 24px 32px 72px; } .campeon .titulo { --ancho: calc(min(100vw, 1200px) - 420px); }
+  .campeon { margin: 0 0 48px; min-height: 360px; grid-template: auto / 300px minmax(0,1fr) 400px; align-items: center; } .camino { padding: 24px 32px 24px 0; } .campeon .gala { align-self: stretch; align-items: center; padding: 24px 0 24px 32px; } .campeon .gala > i { right: 40px; width: 52px; bottom: -10%; } .campeon .gala > i + i { right: -36px; } .campeon svg { width: 210px; } .campeon .quien { padding: 32px 24px 32px 72px; } .campeon h2 { --ancho: calc(min(100vw, 1200px) - 820px); }
   .aviso-version { bottom: 24px; right: 24px; } .toast { bottom: 32px; }
 }
 /* ── Ajustes sueltos de acomodo ──
@@ -286,7 +295,7 @@ button.clasificado-row { width: 100%; min-height: 58px; padding: 6px 0; display:
 /* ── Movimiento reducido: se aparece, no se desplaza ── */
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { transition-property: opacity, background-color !important; }
-  .modal-box, .toast, .sorteo-jugador-item { animation-name: aparecer; } .sorteo-bombo.spinning .ico { animation: none; } .campeon .gala > i, .campeon svg, .campeon .titulo { animation: aparecer 300ms ease backwards; }
+  .modal-box, .toast, .sorteo-jugador-item { animation-name: aparecer; } .sorteo-bombo.spinning .ico { animation: none; } .campeon .gala > i, .campeon svg, .campeon h2, .camino li { animation: aparecer 300ms ease backwards; }
   [class*="btn"]:not(:disabled):active, button.match-card:active .anotar { transform: none; }
 }
 @media (forced-colors: active) { .app-header, .bloque, .modal-box, .toast { border: 1px solid CanvasText; } .active::before, .selected .cl-check::before { border-color: Highlight; } .nav-tab.active { outline: 2px solid Highlight; outline-offset: -2px; } }

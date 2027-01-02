@@ -9,7 +9,7 @@
 
 // Huella del contenido de SHELL_LOCAL. Si cambia un archivo y no la huella, las apps ya
 // guardadas nunca reciben el cambio. `node tests/huella.mjs` la actualiza y las pruebas la revisan.
-const HUELLA = 'b8c907b4';
+const HUELLA = '66948f65';
 const CACHE_NAME = `copa-panas-${HUELLA}`;
 
 const SHELL_LOCAL = [

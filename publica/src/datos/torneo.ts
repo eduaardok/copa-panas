@@ -221,6 +221,42 @@ export const FASES: Record<Torneo['fase'], string> = {
   preparacion: 'En preparación', grupos: 'En juego', clasificados: 'Armando la llave', eliminacion: 'Eliminación', finalizado: 'Terminado'
 };
 
+/** Un paso del camino del campeón. `marcador` si fue un cruce; `puntos` si fue una tabla. */
+export interface Paso { etapa: string; quien: string; marcador?: [number, number]; puntos?: number }
+
+/** Lo que hizo el campeón, del primer paso al último. En una liga, el podio. */
+export function caminoCampeon(t: Torneo): Paso[] {
+  const id = t.campeon;
+  if (!id) return [];
+  const nombre = (x: string | null) => t.jugadores.find(j => j.id === x)?.nombre ?? '';
+  const pasos: Paso[] = [];
+  const grupo = usaGrupos(t.config) ? t.grupos.find(g => g.jugadoresIds.includes(id)) : undefined;
+  if (grupo) {
+    const tabla = tablaDe(t, grupo.id);
+    if (!usaCuadro(t.config)) {
+      // Con empate total el campeón se elige a mano: va primero aunque la tabla diga otra cosa
+      return [...tabla.filter(s => s.id === id), ...tabla.filter(s => s.id !== id)].slice(0, 3)
+        .map((s, i) => ({ etapa: `${i + 1}.º`, quien: nombre(s.id), puntos: s.pts })).reverse();
+    }
+    const puesto = tabla.findIndex(s => s.id === id);
+    pasos.push({ etapa: grupo.nombre, quien: `${puesto + 1}.º del grupo`, puntos: tabla[puesto]!.pts });
+  }
+  for (const c of t.cruces.filter(x => x.localId === id || x.visitanteId === id).sort((a, b) => a.ronda - b.ronda)) {
+    const ronda = nombreDeRonda(t, c.ronda).replace('Semifinales', 'Semifinal');
+    if (!c.visitanteId) { pasos.push({ etapa: ronda, quien: 'Pase directo' }); continue; }
+    const legs = motor.legsDe(t.partidosEliminacion, c.id);
+    const g = motor.global(legs);
+    const suyo = legs[0]?.localId === id;
+    const tipo = legs[legs.length - 1]?.desempateTipo;
+    pasos.push({
+      etapa: `${ronda}${legs.length > 1 ? ', global' : ''}${tipo === 'penales' ? ', por penales' : ''}`,
+      quien: nombre(c.localId === id ? c.visitanteId : c.localId),
+      marcador: suyo ? [g.a, g.b] : [g.b, g.a]
+    });
+  }
+  return pasos;
+}
+
 export function resumenTexto(t: Torneo): string {
   const nombre = (id: string | null) => t.jugadores.find(j => j.id === id)?.nombre ?? '';
   const partido = (p: motor.Partido) => `  ${nombre(p.localId)} ${p.jugado ? `${p.golesLocal}-${p.golesVisitante}` : 'vs'} ${nombre(p.visitanteId)}`;
