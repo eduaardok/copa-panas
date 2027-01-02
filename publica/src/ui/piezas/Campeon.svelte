@@ -29,7 +29,7 @@
   </section>
 {/if}
 <style>
-.campeon { position: relative; overflow: hidden; margin: calc(var(--e5) * -1) calc(var(--e4) * -1) 40px; min-height: calc(100vh - 190px); min-height: calc(100svh - 190px - var(--abajo)); display: grid; grid-template-rows: minmax(150px, 1fr) auto auto; background: var(--acento); color: var(--sobre-acento); }
+.campeon { --foco: var(--sobre-acento); position: relative; overflow: hidden; margin: calc(var(--e5) * -1) calc(var(--e4) * -1) 40px; min-height: calc(100vh - 190px); min-height: calc(100svh - 190px - var(--abajo)); display: grid; grid-template-rows: minmax(150px, 1fr) auto auto; background: var(--acento); color: var(--sobre-acento); }
   /* Las franjas de la cabecera siguen hacia abajo y cruzan el póster */
   .gala { position: relative; display: grid; align-items: end; padding: 20px var(--e4) 0; } .gala i { position: absolute; top: -10%; bottom: 0; right: 96px; width: 44px; background: var(--primario); transform: skewX(var(--inclina)); transform-origin: top; animation: caer var(--momento) var(--salida) backwards; } .gala i + i { right: 30px; background: var(--secundario); animation-delay: 80ms; }
   svg { position: relative; width: min(32vw, 200px); animation: alzar var(--momento) var(--salida) 120ms backwards; }
